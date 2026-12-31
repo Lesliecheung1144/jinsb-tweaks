@@ -1,5 +1,6 @@
-// NetHUD+ - restyles the built-in NetHUD line (a UILabel whose text starts with the up arrow):
-// colour, x/y offset, font size, weight, opacity, optional translucent backdrop.
+// NetHUD+ v1.1 - restyles the built-in NetHUD line: down/up order, per-direction colours
+// (auto = the system's legible status-bar colour, applied the moment the system computes it),
+// x/y offset, font size, weight, opacity, optional translucent backdrop.
 const COLORS = {
   "白色": [1, 1, 1], "黑色": [0, 0, 0], "红色": [1, 0.23, 0.19], "橙色": [1, 0.58, 0],
   "黄色": [1, 0.8, 0], "绿色": [0.2, 0.78, 0.35], "青色": [0.35, 0.78, 0.98],
@@ -7,27 +8,46 @@ const COLORS = {
 };
 let applying = false;
 let enabled = true;
+let adaptive = null;      // last legible colour the system computed
+let lastRaw = null;       // last "↑ up  ↓ down" text NetHUD set
+let netLabel = null;
 
+function parseNet(t) {
+  if (typeof t !== "string") return null;
+  const m = t.match(/^↑\s*(.+?)\s+↓\s*(.+)$/);
+  return m ? { up: m[1], down: m[2] } : null;
+}
 function isNetLabel(self) {
   try {
     const t = self.text();
-    return typeof t === "string" && t.indexOf("↑") === 0 && t.indexOf("↓") > 0;
+    return typeof t === "string" && t.indexOf("↑") >= 0 && t.indexOf("↓") >= 0 && t.indexOf("/s") > 0;
   } catch (e) { return false; }
 }
-function ourColor() {
-  const c = COLORS[pref("color")];
-  if (!c) return null;
-  return cls("UIColor").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 1);
+function colorFor(key) {
+  const c = COLORS[pref(key)];
+  if (c) return cls("UIColor").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 1);
+  return adaptive; // 自动
 }
-function applyStyle(label) {
-  if (!enabled || applying) return;
+function applyAll(label) {
+  if (!enabled || applying || !label || !lastRaw) return;
+  const p = parseNet(lastRaw);
+  if (!p) return;
   applying = true;
   try {
     const size = Number(pref("fontSize")) || 9;
-    const weight = pref("bold") ? 0.4 : 0;
-    label.setFont_(cls("UIFont").systemFontOfSize_weight_(size, weight));
-    const col = ourColor();
-    if (col) label.setTextColor_(col);
+    const font = cls("UIFont").systemFontOfSize_weight_(size, pref("bold") ? 0.4 : 0);
+    label.setFont_(font);
+    const downSeg = "↓ " + p.down, upSeg = "↑ " + p.up;
+    const first = pref("swapOrder") ? downSeg : upSeg;
+    const second = pref("swapOrder") ? upSeg : downSeg;
+    const firstColor = colorFor(pref("swapOrder") ? "downColor" : "upColor");
+    const secondColor = colorFor(pref("swapOrder") ? "upColor" : "downColor");
+    const text = first + "  " + second;
+    const attr = cls("NSMutableAttributedString").alloc().initWithString_(text);
+    attr.addAttribute_value_range_("NSFont", font, [0, text.length]);
+    if (firstColor) attr.addAttribute_value_range_("NSForegroundColor", firstColor, [0, first.length]);
+    if (secondColor) attr.addAttribute_value_range_("NSForegroundColor", secondColor, [first.length + 2, second.length]);
+    label.setAttributedText_(attr);
     label.setAlpha_(Math.max(0.2, Math.min(1, (Number(pref("opacity")) || 100) / 100)));
     label.setClipsToBounds_(false);
     if (pref("background")) {
@@ -39,7 +59,7 @@ function applyStyle(label) {
       label.setBackgroundColor_(cls("UIColor").clearColor());
       label.layer().setMasksToBounds_(false);
     }
-  } catch (e) { log("NetHUD+ style error", String(e)); }
+  } catch (e) { log("NetHUD+ error", String(e)); }
   applying = false;
 }
 function transformFrame(f) {
@@ -49,30 +69,41 @@ function transformFrame(f) {
   return [f[0] - (w - f[2]) / 2 + (Number(pref("xOffset")) || 0),
           f[1] + (Number(pref("yOffset")) || 0), w, h];
 }
-// NetHUD re-centres the line whenever the text changes; shift every frame it sets.
 hook("UILabel", "setFrame:", (self, orig, frame) => {
-  if (enabled && !applying && isNetLabel(self)) orig(transformFrame(frame));
+  if (enabled && !applying && isNetLabel(self)) { netLabel = self; orig(transformFrame(frame)); }
   else orig(frame);
 });
-// New text each second: re-apply font/colour (the adaptive colour hook below may fight us).
 hook("UILabel", "setText:", (self, orig, text) => {
+  const p = parseNet(text);
   orig(text);
-  if (enabled && typeof text === "string" && text.indexOf("↑") === 0) applyStyle(self);
+  if (enabled && p) { lastRaw = text; netLabel = self; applyAll(self); }
 });
-// Block NetHUD's adaptive colour when a fixed colour is chosen.
+// NetHUD's own adaptive-colour updates arrive here too; remember the colour.
 hook("UILabel", "setTextColor:", (self, orig, color) => {
-  if (enabled && !applying && isNetLabel(self)) {
-    const col = ourColor();
-    if (col) { orig(col); return; }
-  }
   orig(color);
+  if (!applying && isNetLabel(self) && color) { adaptive = color; netLabel = self; }
+});
+// Fast auto colour: take the system's legible colour the instant it is computed,
+// with none of NetHUD's 0.2s throttling, and repaint at once.
+hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes) => {
+  orig(attributes);
+  if (!enabled || !attributes) return;
+  try {
+    const c = attributes.valueForKey_("textColor");
+    if (c && c !== adaptive) { adaptive = c; if (netLabel) applyAll(netLabel); }
+  } catch (e) {}
 });
 function refresh() {
   for (const label of views("UILabel")) {
     if (!isNetLabel(label)) continue;
-    applyStyle(label);
+    netLabel = label;
+    if (!lastRaw) {
+      const t = label.text();
+      const m = typeof t === "string" && t.match(/↓\s*(.+?)\s+↑\s*(.+)$/);
+      lastRaw = m ? "↑ " + m[2] + "  ↓ " + m[1] : t;
+    }
+    applyAll(label);
     const f = label.frame();
-    // Re-centre from the host width, then transform, so slider changes apply at once.
     try {
       const host = label.superview().bounds()[2];
       const baseW = f[2] / ((Number(pref("fontSize")) || 9) / 9);
@@ -86,10 +117,11 @@ onPrefs(refresh);
 onSwitch(on => {
   enabled = on;
   if (on) refresh();
-  else for (const label of views("UILabel")) if (isNetLabel(label)) {
-    label.setFont_(cls("UIFont").systemFontOfSize_(9));
-    label.setAlpha_(1);
-    label.setBackgroundColor_(cls("UIColor").clearColor());
+  else if (netLabel) {
+    netLabel.setFont_(cls("UIFont").systemFontOfSize_(9));
+    netLabel.setAlpha_(1);
+    netLabel.setBackgroundColor_(cls("UIColor").clearColor());
+    if (lastRaw) netLabel.setText_(lastRaw);
   }
 });
-log("NetHUD+ loaded");
+log("NetHUD+ v1.1 loaded");
