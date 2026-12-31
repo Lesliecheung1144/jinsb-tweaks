@@ -1,0 +1,19 @@
+{
+  "id": "com.leslie.nethudplus",
+  "name": "NetHUD+ 样式",
+  "version": "1.0",
+  "author": "Leslie & Muse",
+  "section": "Status Bar",
+  "only": "bar",
+  "description": "给内置 NetHUD 网速加颜色、左右/上下位置、字号、粗细、透明度和背景。需先开启内置 NetHUD。",
+  "prefs": [
+    { "key": "color", "title": "颜色", "kind": "choice", "default": "自动", "options": ["自动", "白色", "黑色", "红色", "橙色", "黄色", "绿色", "青色", "蓝色", "紫色", "粉色"] },
+    { "key": "xOffset", "title": "左右位置（负左正右）", "kind": "slider", "default": 0, "min": -160, "max": 160, "step": 1 },
+    { "key": "yOffset", "title": "上下位置（负上正下）", "kind": "slider", "default": 0, "min": -4, "max": 80, "step": 1 },
+    { "key": "fontSize", "title": "字号", "kind": "slider", "default": 9, "min": 7, "max": 20, "step": 0.5 },
+    { "key": "bold", "title": "加粗", "kind": "switch", "default": false },
+    { "key": "opacity", "title": "透明度 (%)", "kind": "slider", "default": 100, "min": 20, "max": 100, "step": 5 },
+    { "key": "background", "title": "半透明背景", "kind": "switch", "default": false },
+    { "kind": "note", "title": "先开启内置 NetHUD，再开这个。改设置立即生效。" }
+  ]
+}

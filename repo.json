@@ -1,0 +1,17 @@
+{
+ "name": "Leslie Tweaks",
+ "description": "Custom jinsb tweaks.",
+ "packages": [
+  {
+   "id": "com.leslie.nethudplus",
+   "name": "NetHUD+ 样式",
+   "version": "1.0",
+   "author": "Leslie & Muse",
+   "description": "给内置 NetHUD 网速加颜色、左右/上下位置、字号、粗细、透明度和背景。需先开启内置 NetHUD。",
+   "section": "Status Bar",
+   "only": "bar",
+   "file": "packages/com.leslie.nethudplus-1.0.json",
+   "sha256": "f3f7826eba226317e4e759cf072d561ca898426ba1fd2c843d67278fc98a7c2a"
+  }
+ ]
+}
