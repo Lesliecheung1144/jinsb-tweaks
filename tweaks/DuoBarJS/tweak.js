@@ -1,4 +1,4 @@
-// DuoBarJS v0.6 - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v0.7 (rollback to v0.5) - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
@@ -162,15 +162,6 @@ hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes
     if (c && (!tint || !c.isEqual_(tint))) { tint = c; if (ring && !ring.isHidden()) draw(lastSize, tint); } } catch (e) {}
 });
 every(0.25, () => { for (const b of views("STUIStatusBar")) process(b); });
-// home-screen swipe: style/foreground changes arrive before layout settles - react instantly
-hook("STUIStatusBar", "setForegroundColor:", (self, orig, color) => {
-  orig(color);
-  try { if (color && (!tint || !color.isEqual_(tint))) { tint = color;
-    if (ring && !ring.isHidden()) draw(lastSize, tint); } } catch (e) {}
-  process(self);
-});
-hook("STUIStatusBar", "setStyle:", (self, orig, style) => { orig(style); process(self); });
-hook("STUIStatusBar", "didMoveToWindow", (self, orig) => { orig(); process(self); });
 onSwitch(on => {
   enabled = on;
   if (!on) {
@@ -179,4 +170,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.6 loaded");
+log("DuoBarJS v0.7 (rollback to v0.5) loaded");
