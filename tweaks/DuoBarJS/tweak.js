@@ -415,13 +415,14 @@ function update(item) {
     }
     images.forEach((v,i)=>v.setImage_(cachedImages[i]));
     const colors=cls('UIColor');
-    images[1].setTintColor_(pct<=20 && !charging ? colors.systemRedColor() : colors.systemGreenColor());
-    label.setText_(String(pct)+(ring?'':'%')+(charging?'ϟ':''));
+    images[1].setTintColor_(charging ? colors.systemGreenColor() : (pct<=20 ? colors.systemRedColor() : tint));
+    label.setText_(String(pct)+(ring?'':'%'));
     label.setHidden_(!showPercent);
     network.setCenter_(ring?[17,showPercent?17.5:16]:[showPercent?46:31,10]);
     switchGlyph(item,radio,cachedImages[2]);
     item.key=key;
   }
+  images[1].setTintColor_(charging ? cls('UIColor').systemGreenColor() : (pct<=20 ? cls('UIColor').systemRedColor() : tint));
   images[0].setTintColor_(tint);
   label.setTextColor_(tint);
   network.setTextColor_(tint);
@@ -561,7 +562,7 @@ hook('STUIStatusBar', 'layoutSubviews', (bar, orig) => {
       if (depth > 8) return;
       for (const sub of v.subviews()) {
         const name = String(sub).split(':')[0];
-        if (/STUIStatusBar.*(Battery|Wifi|Cellular|Signal|AirplaneMode)/.test(name)) {
+        if (/STUIStatusBar.*(Wifi|Cellular|Signal|AirplaneMode)/.test(name)) {
           if (!sub.isHidden()) sub.setHidden_(true);
         } else if (name === 'STUIStatusBarStringView') {
           const r = sub.convertRect_toView_(sub.bounds(), bar);
