@@ -399,10 +399,19 @@ function update(item) {
     if (!item.retrying) return retry(item);
     throw Error('signal views unavailable: '+item.signals.map(s=>s.kind).join(','));
   }
-  if (!item.radioLogged && wifi<0) {
-    item.radioLogged=true;
-    const texts=item.signals.map(s2=>s2.kind+':'+String(optional(s2.v,'text')||'')).join(' | ');
-    log('DuoBar radio debug: '+texts+' radio='+radio);
+  if (!radio && wifi<0) {
+    try {
+      const fg=optional(bar,'foregroundView') || bar;
+      (function walk(v,depth){
+        if (radio || depth>10) return;
+        for (const sub of v.subviews()) {
+          const t=networkText(sub);
+          if (t) { radio=t; return; }
+          walk(sub,depth+1);
+          if (radio) return;
+        }
+      })(fg,0);
+    } catch(e) {}
   }
   const right=bx+w, cy=by+h/2;
   const tint=optional(bar,'foregroundColor') || optional(item.signals.find(s=>s.kind!=='type')?.v,'activeColor') || cls('UIColor').labelColor();
