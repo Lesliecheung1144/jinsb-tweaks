@@ -399,6 +399,11 @@ function update(item) {
     if (!item.retrying) return retry(item);
     throw Error('signal views unavailable: '+item.signals.map(s=>s.kind).join(','));
   }
+  if (!item.radioLogged && wifi<0) {
+    item.radioLogged=true;
+    const texts=item.signals.map(s2=>s2.kind+':'+String(optional(s2.v,'text')||'')).join(' | ');
+    log('DuoBar radio debug: '+texts+' radio='+radio);
+  }
   const right=bx+w, cy=by+h/2;
   const tint=optional(bar,'foregroundColor') || optional(item.signals.find(s=>s.kind!=='type')?.v,'activeColor') || cls('UIColor').labelColor();
   if (!item.ui) item.ui=makePanel();
