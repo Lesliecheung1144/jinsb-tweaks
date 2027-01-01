@@ -1,8 +1,8 @@
-// DuoBarJS v1.1 - template-image engine (technique after Lober26 DuoBar):
+// DuoBarJS v1.2 - template-image engine (technique after Lober26 DuoBar):
 // ring/wifi/dots rendered as template PNG masks; UIKit tint does the coloring.
 // Style: percent on top, charging-green progress arc, wifi center, cellular dots.
 let enabled = true, busy = false, logged = false;
-let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
+let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null, batteryView = null;
 const hidden = [];
 let panel = null, inkView = null, chargeView = null, pctLabel = null, lastKey = "";
 const W = 34, H = 34, S = 3;
@@ -50,7 +50,7 @@ function masks(pct, wifiLv, cell) {
       const px = 237 + dx, py = 211 + dy;
       const dist = Math.sqrt(dx*dx + dy*dy);
       let ang = Math.atan2(dy, dx) * 180/Math.PI; if (ang < 0) ang += 360;
-      const ringBand = cov(Math.abs(dist - 163) * (W/436) - 13 * (W/436));
+      const ringBand = cov(Math.abs(dist - 163) * (W/436) - 10 * (W/436));
       const inTrack = (ang >= 151.5 && ang <= leftEnd) || (ang >= rightStart || ang <= 28.5);
       let aInk = inTrack ? ringBand * 0.33 : 0;
       const inProg = (ang >= 151.5 && ang <= Math.min(progEnd, leftEnd)) ||
@@ -88,7 +88,7 @@ function makePanel() {
   panel.addSubview_(inkView); panel.addSubview_(chargeView);
   pctLabel = cls("UILabel").alloc().initWithFrame_([6,0,22,10]);
   pctLabel.setTextAlignment_(1);
-  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(9.6));
+  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(8.6));
   pctLabel.setAdjustsFontSizeToFitWidth_(true);
   panel.addSubview_(pctLabel);
 }
@@ -111,6 +111,7 @@ function walk(view, host, rightEdge, cluster, depth) {
           if (sub.textColor()) tint = sub.textColor();
         } catch (e) {}
       }
+      if (/BatteryView/.test(cn)) batteryView = sub;
       const leaf = sub.subviews().length === 0;
       const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
@@ -148,6 +149,8 @@ function process(bar) {
     const hb = host.bounds();
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
     if (!cluster) { busy = false; return; }
+    try { if (batteryView) { const lv = batteryView.chargePercent();
+      if (lv >= 0 && lv <= 1) battery = lv; } } catch (e) {}
     const pct = Math.round(battery * 100);
     const key = [pct, wifi, cellular, charging].join(":");
     if (key !== lastKey) {
@@ -191,4 +194,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v1.1 loaded");
+log("DuoBarJS v1.2 loaded");
