@@ -1,42 +1,78 @@
 {
  "id": "com.leslie.duobarjs",
- "name": "Duo 状态栏",
- "version": "1.7",
- "author": "Leslie & Muse, after 34306/DuoBar",
- "description": "iPhone Duo 同款三合一状态栏：顶部电量数字、充电绿环、Wi-Fi、蜂窝圆点。模板图片引擎，原生级响应。",
+ "name": "Duo 状态栏（Lober26 修复版）",
+ "version": "1.8",
+ "author": "Lober26 Community / Muse 修复",
  "section": "Status Bar",
  "only": "bar",
+ "description": "DuoBar Ring 原版（Lober26）+ 原图标闪现修复。个人使用，版权归原作者。",
  "prefs": [
   {
-   "key": "scale",
-   "title": "大小倍率",
+   "key": "size",
+   "title": "Size (%)",
    "kind": "slider",
-   "default": 0.9,
-   "min": 0.7,
-   "max": 1.6,
-   "step": 0.05
+   "default": 100,
+   "min": 70,
+   "max": 130,
+   "step": 5
   },
   {
-   "key": "rightMargin",
-   "title": "距右边缘（中心）",
-   "kind": "slider",
-   "default": 32,
-   "min": 16,
-   "max": 90,
-   "step": 1
+   "key": "fixedX",
+   "title": "Lock horizontal position",
+   "kind": "switch",
+   "default": false
   },
   {
-   "key": "topOffset",
-   "title": "距顶部（中心）",
+   "key": "offsetX",
+   "title": "Left (−) / right (+), pt",
    "kind": "slider",
-   "default": 28,
-   "min": 14,
-   "max": 60,
+   "default": 0,
+   "min": -40,
+   "max": 40,
    "step": 1
   },
   {
    "kind": "note",
-   "title": "固定悬浮版（稳定）。约束锚定版会卡死，已停用。"
+   "title": "The offset applies in all modes. Locking the position pins the indicator relative to the right edge. Dynamic Island may cover it when expanded."
+  },
+  {
+   "key": "followIsland",
+   "title": "Follow Dynamic Island",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "islandGap",
+   "title": "Island gap (pt)",
+   "kind": "slider",
+   "default": 6,
+   "min": 0,
+   "max": 16,
+   "step": 1
+  },
+  {
+   "kind": "note",
+   "title": "If iOS does not report the edge of Dynamic Island, the gap starts at the left edge of the signal icons. Screen space may limit the gap."
+  },
+  {
+   "key": "showPercent",
+   "title": "Show battery percentage",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "use4G",
+   "title": "Show 4G instead of LTE",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "This only changes the label. If the network type is unavailable and there is a cellular signal without Wi-Fi, the indicator shows LTE or 4G."
+  },
+  {
+   "kind": "note",
+   "title": "Available space in the status bar limits the size."
   }
  ]
 }
