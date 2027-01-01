@@ -259,7 +259,6 @@ function position(item,leading,left,right,cy,bw,bh) {
       mount(item,host);
       if (item.positionMode!=='group') {
         stopMotion(panel);
-        log(`DuoBar: ${build} anchor=group gap=${islandGap}`);
       }
       const old=optional(panel,'center');
       if (!old || Math.abs(old[0]-point[0])>=.25 || Math.abs(old[1]-point[1])>=.25) panel.setCenter_(point);
@@ -304,7 +303,6 @@ function position(item,leading,left,right,cy,bw,bh) {
         panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
         if (!item.attached || wasGroup) panel.setCenter_([Math.min(edge+dx,limit-half),cy]);
         for (const rule of rules) rule.setActive_(true);
-        log(`DuoBar: ${build} anchor=${mode} gap=${islandGap}`);
       }
       if (item.factor!==factor) panel.setTransform_([factor,0,0,factor,0,0]);
       item.factor=factor;
@@ -321,7 +319,6 @@ function position(item,leading,left,right,cy,bw,bh) {
   const x=Math.min(limit-width*factor/2,(fixedX?bw-72:(left+right)/2)+offsetX);
   if (fixedX && item.positionMode!=='fixed') {
     stopMotion(panel);
-    log(`DuoBar: ${build} anchor=fixed offset=${offsetX}`);
   }
   item.positionMode=fixedX?'fixed':'center';
   const old=optional(panel,'center');
@@ -445,7 +442,6 @@ function update(item) {
   item.wifi=wifi;
   const status=radio || 'Wi-Fi';
   if (item.status!==status) {
-    log(`DuoBar: ${build} wifi=${wifi} cell=${cell} display=${status}`);
     item.status=status;
   }
 }
