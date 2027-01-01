@@ -1,10 +1,10 @@
-// DuoBarJS v0.4 - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v0.5 - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
 let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 const hidden = [];
-let ring = null, layers = null, pctLabel = null;
+let ring = null, layers = null, pctLabel = null, lastSize = 30;
 
 function makeRing() {
   const v = cls("UIView").alloc().initWithFrame_([0, 0, 30, 30]);
@@ -23,6 +23,8 @@ function makeRing() {
   layers = L; return v;
 }
 function draw(size, tint) {
+  lastSize = size;
+  try { cls("CATransaction").begin(); cls("CATransaction").setDisableActions_(true); } catch (e) {}
   const s = size / 436, X = v => size/2 + (v - 237) * s, Y = v => size/2 + (v - 211) * s;
   const cx = X(237), cy = Y(211), r = 163 * s, ringW = 26 * s;
   let lum = 1;
@@ -75,6 +77,7 @@ function draw(size, tint) {
       [X(237), Y(262)], 17*s, 0, Math.PI*2, true);
     layers.dot.setPath_(dp.CGPath()); layers.dot.setFillColor_(tint.CGColor());
   }
+  try { cls("CATransaction").commit(); } catch (e) {}
 }
 function isKnown(cn) {
   return cn.indexOf("STUIStatusBar") === 0 && /Battery|Wifi|Cellular|Signal|AirplaneMode/.test(cn);
@@ -156,9 +159,9 @@ hook("STUIStatusBar", "layoutSubviews", (self, orig) => { orig(); process(self);
 hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes) => {
   orig(attributes);
   try { const c = attributes && attributes.valueForKey_("textColor");
-    if (c) tint = c; } catch (e) {}
+    if (c && (!tint || !c.isEqual_(tint))) { tint = c; if (ring && !ring.isHidden()) draw(lastSize, tint); } } catch (e) {}
 });
-every(0.5, () => { for (const b of views("STUIStatusBar")) process(b); });
+every(0.25, () => { for (const b of views("STUIStatusBar")) process(b); });
 onSwitch(on => {
   enabled = on;
   if (!on) {
@@ -167,4 +170,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.4 loaded");
+log("DuoBarJS v0.5 loaded");
