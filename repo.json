@@ -12,17 +12,6 @@
    "only": "bar",
    "file": "packages/com.leslie.nethudplus-1.1.json",
    "sha256": "c1b3ed81c7ebad0a27b2a0c47fd42a0f616c1c6c3baf7dc510f86dddab9e6143"
-  },
-  {
-   "id": "com.leslie.chunyanoads",
-   "name": "盏候春芽去广告",
-   "version": "0.2",
-   "author": "Leslie & Muse",
-   "description": "按住大师兄（盏候春芽）的优量汇开屏/插屏广告入口，并记录弹窗来源。注入后别上滑关掉它。",
-   "section": "Apps",
-   "app": "com.zyx.xuncha",
-   "file": "packages/com.leslie.chunyanoads-0.2.json",
-   "sha256": "6e66588b332449829770544e12a2a1e35f686c3ae05576fd23194a5df5c80594"
   }
  ]
 }
