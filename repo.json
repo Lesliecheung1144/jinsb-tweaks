@@ -12,6 +12,17 @@
    "only": "bar",
    "file": "packages/com.leslie.nethudplus-1.1.json",
    "sha256": "c1b3ed81c7ebad0a27b2a0c47fd42a0f616c1c6c3baf7dc510f86dddab9e6143"
+  },
+  {
+   "id": "com.leslie.duobarjs",
+   "name": "Duo 状态栏",
+   "version": "0.1",
+   "author": "Leslie & Muse, after 34306/DuoBar",
+   "description": "iPhone Duo 同款三合一状态栏图标：电量圆环+网络中心，隐藏原信号/Wi-Fi/电池图标。第一版，位置可调。",
+   "section": "Status Bar",
+   "only": "bar",
+   "file": "packages/com.leslie.duobarjs-0.1.json",
+   "sha256": "85f68bcc147cd04a2e9ea40878b5ef0cbce692c0c84be0f2516aedff677d3658"
   }
  ]
 }
