@@ -1,10 +1,10 @@
-// DuoBarJS v0.9 - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v1.0 (rollback to v0.5) - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
 let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 const hidden = [];
-let ring = null, layers = null, pctLabel = null, lastSize = 30, batteryView = null, pinnedTo = null, pinRules = [];
+let ring = null, layers = null, pctLabel = null, lastSize = 30;
 
 function makeRing() {
   const v = cls("UIView").alloc().initWithFrame_([0, 0, 30, 30]);
@@ -100,7 +100,6 @@ function walk(view, host, rightEdge, cluster, depth) {
           if (sub.textColor()) tint = sub.textColor();
         } catch (e) {}
       }
-      if (/BatteryView/.test(cn)) batteryView = sub;
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
       if (match && enabled) {
         if ((!sub.isHidden() || hidden.indexOf(sub) >= 0) && r) {
@@ -143,38 +142,14 @@ function process(bar) {
     } catch (e) {}
     if (battery < 0) battery = 1;
     if (!ring) ring = makeRing();
+    if (ring.superview() !== host) host.addSubview_(ring);
     const hb = host.bounds();
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
-    // Pin to the battery glyph with low-priority constraints: UIKit layout
-    // then carries the ring through swipe-home like a native glyph.
-    if (ring.superview() !== host) { host.addSubview_(ring); pinnedTo = null; }
+    if (!cluster) { busy = false; return; }  // transition: keep last frame, do not blink
+    ring.setHidden_(false);
     const size = 30 * (Number(pref("scale")) || 1);
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
-    let pinned = false;
-    if (batteryView) {
-      try {
-        if (!pinnedTo || !pinnedTo.isEqual_(batteryView)) {
-          for (const r of pinRules) r.setActive_(false);
-          pinRules = [];
-          const br = batteryView.convertRect_toView_(batteryView.bounds(), host);
-          const dx = cx - (br[0] + br[2]/2);
-          ring.setTranslatesAutoresizingMaskIntoConstraints_(false);
-          const x = ring.centerXAnchor().constraintEqualToAnchor_constant_(batteryView.centerXAnchor(), dx);
-          const y = ring.centerYAnchor().constraintEqualToAnchor_(batteryView.centerYAnchor());
-          x.setPriority_(248); y.setPriority_(248);
-          pinRules = [ring.widthAnchor().constraintEqualToConstant_(size),
-                      ring.heightAnchor().constraintEqualToConstant_(size), x, y];
-          for (const r of pinRules) r.setActive_(true);
-          pinnedTo = batteryView;
-          log("DuoBarJS pinned dx=" + Math.round(dx));
-        }
-        pinned = true;
-      } catch (e) { log("DuoBarJS pin error " + e); }
-    }
-    if (!pinned) {
-      ring.setTranslatesAutoresizingMaskIntoConstraints_(true);
-      ring.setFrame_([Math.round(cx - size/2), Math.round(cy - size/2), size, size]);
-    }
+    ring.setFrame_([Math.round(cx - size/2), Math.round(cy - size/2), size, size]);
     host.bringSubviewToFront_(ring);
     draw(size, tint || cls("UIColor").whiteColor());
   } catch (e) { log("DuoBarJS error " + e); }
@@ -195,4 +170,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.9 loaded");
+log("DuoBarJS v1.0 (rollback to v0.5) loaded");
