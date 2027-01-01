@@ -1,7 +1,7 @@
 {
  "id": "com.leslie.duobarjs",
  "name": "Duo 状态栏",
- "version": "1.6",
+ "version": "1.7",
  "author": "Leslie & Muse, after 34306/DuoBar",
  "description": "iPhone Duo 同款三合一状态栏：顶部电量数字、充电绿环、Wi-Fi、蜂窝圆点。模板图片引擎，原生级响应。",
  "section": "Status Bar",
@@ -13,12 +13,30 @@
    "kind": "slider",
    "default": 0.9,
    "min": 0.7,
-   "max": 1.3,
+   "max": 1.6,
    "step": 0.05
   },
   {
+   "key": "rightMargin",
+   "title": "距右边缘（中心）",
+   "kind": "slider",
+   "default": 32,
+   "min": 16,
+   "max": 90,
+   "step": 1
+  },
+  {
+   "key": "topOffset",
+   "title": "距顶部（中心）",
+   "kind": "slider",
+   "default": 28,
+   "min": 14,
+   "max": 60,
+   "step": 1
+  },
+  {
    "kind": "note",
-   "title": "圆环挂在状态栏内，跟随系统动画（灵动岛锚定/信号组挂载）。"
+   "title": "固定悬浮版（稳定）。约束锚定版会卡死，已停用。"
   }
  ]
 }

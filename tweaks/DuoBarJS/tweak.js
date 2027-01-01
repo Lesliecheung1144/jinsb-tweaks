@@ -3,7 +3,7 @@ let enabled = true, busy = false, logged = false;
 let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 let batteryView = null, lastBar = null;
 let panel = null, inkView = null, chargeView = null, pctLabel = null, lastKey = "";
-let overlay = null, leadingView = null, cluster = null;
+let overlay = null;
 const hidden = [];
 const W = 34, H = 34, S = 3;
 
@@ -151,17 +151,7 @@ function walk(view, host, rightEdge, depth) {
       const leaf = childCount === 0;
       const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
       const rightLeaf = leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1;
-      if ((isKnown(cn) || rightLeaf) && r) {
-        if (!cluster) cluster = r.slice();
-        else {
-          const x0 = Math.min(cluster[0], r[0]), y0 = Math.min(cluster[1], r[1]);
-          cluster = [x0, y0, Math.max(cluster[0]+cluster[2], r[0]+r[2])-x0,
-                     Math.max(cluster[1]+cluster[3], r[1]+r[3])-y0];
-        }
-        if (/CellularSignalView|WifiSignalIconView/.test(cn) &&
-            (!leadingView || r[0] < leadingView.x)) leadingView = { v: sub, x: r[0] };
-        hideView(sub);
-      }
+      if (isKnown(cn) || rightLeaf) hideView(sub);
     } catch (e) {}
     walk(sub, host, rightEdge, depth + 1);
   }
@@ -171,7 +161,6 @@ function scan(host) {
   let hb = null;
   try { hb = host.bounds(); } catch (e) { return; }
   const rightEdge = hb ? hb[2] * 0.52 : 0;
-  leadingView = null; cluster = null;
   walk(host, host, rightEdge, 0);
 }
 function readData(bar) {
@@ -207,102 +196,11 @@ function pnum(key, def, min) {
   if (!isFinite(v) || v < min) return def;
   return v;
 }
-let pin = null, positionMode = "";
-function unpin() {
-  if (!pin) return;
-  for (const r of pin.rules) try { r.setActive_(false); } catch (e) {}
-  try { panel.setTranslatesAutoresizingMaskIntoConstraints_(true); } catch (e) {}
-  pin = null;
-}
-function islandGuide(bar, bw) {
-  let fg = null; try { fg = bar.foregroundView(); } catch (e) {}
-  for (const host of fg ? [bar, fg] : [bar]) {
-    let guides = []; try { guides = host.layoutGuides() || []; } catch (e) {}
-    for (const g of guides) {
-      let id = ""; try { id = g.identifier() || ""; } catch (e) {}
-      if (!/island|aperture|avoidance|sensorhousing|cutout/i.test(id)) continue;
-      let rect = null; try { rect = g.layoutFrame(); } catch (e) {}
-      if (!rect) continue;
-      const r = host === bar ? rect : host.convertRect_toView_(rect, bar);
-      if (r[2] > 40 && r[0] < bw/2 && r[0]+r[2] > bw/2 && r[0]+r[2] < bw-30)
-        return { anchor: g, edge: r[0]+r[2], mode: "island" };
-    }
-  }
-  return null;
-}
-function movingHost(leading, battery, bar, bw) {
-  let host = leading.superview();
-  for (let i = 0; host && i < 8 && !host.isEqual_(bar); i++, host = host.superview()) {
-    const w = host.bounds()[2];
-    if (w <= 0 || w > bw*.65 || host.isHidden() || !battery.isDescendantOfView_(host)) continue;
-    if (!host.clipsToBounds() && !/StackView/.test(String(host).split(":")[0])) return host;
-  }
-  return null;
-}
-function position(bar, battery, leading, left, right, cy) {
-  const bw = bar.bounds()[2], bh = bar.bounds()[3];
-  const scale = Math.min(pnum("scale", 0.9, 0.1), 2*cy/H, 2*(bh-cy)/H);
-  const limit = bw - 18, gap = 6;
-  let link = null;
-  try { link = islandGuide(bar, bw); } catch (e) {}
-  if (!link && leading) link = { anchor: leading, edge: left, mode: "signals" };
-  if (link && link.mode === "signals") {
-    try {
-      const host = movingHost(leading, battery, bar, bw);
-      if (host) {
-        const half = W*scale/2;
-        const x = Math.min(limit-half, left+gap+half);
-        const point = bar.convertPoint_toView_([x, cy], host);
-        unpin();
-        if (!panel.superview() || !panel.superview().isEqual_(host)) host.addSubview_(panel);
-        panel.setTransform_([scale,0,0,scale,0,0]);
-        const old = panel.center();
-        if (!old || Math.abs(old[0]-point[0]) >= .25 || Math.abs(old[1]-point[1]) >= .25)
-          panel.setCenter_(point);
-        if (positionMode !== "group") log("DuoBarJS anchor=group");
-        positionMode = "group";
-        return;
-      }
-    } catch (e) { log("DuoBarJS group error " + e); }
-  }
-  if (link) {
-    const factor = Math.min(scale, (limit-link.edge)/W);
-    if (factor >= .68) {
-      try {
-        const half = W*factor/2, dx = gap + half;
-        if (!panel.superview() || !panel.superview().isEqual_(bar)) bar.addSubview_(panel);
-        if (pin && pin.mode === link.mode && pin.anchor.isEqual_(link.anchor)) {
-          if (pin.dx !== dx) { pin.x.setConstant_(dx); pin.bound.setConstant_(-18-half); pin.dx = dx; }
-        } else {
-          unpin();
-          const origin = link.mode === "island" ? link.anchor.rightAnchor() : link.anchor.leftAnchor();
-          const x = panel.centerXAnchor().constraintEqualToAnchor_constant_(origin, dx);
-          const bound = panel.centerXAnchor().constraintLessThanOrEqualToAnchor_constant_(bar.rightAnchor(), -18-half);
-          const y = panel.centerYAnchor().constraintEqualToAnchor_(battery.centerYAnchor());
-          x.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
-          const rules = [panel.widthAnchor().constraintEqualToConstant_(W),
-                         panel.heightAnchor().constraintEqualToConstant_(H), x, y, bound];
-          pin = { anchor: link.anchor, mode: link.mode, rules, x, bound, dx };
-          panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
-          panel.setCenter_([Math.min(link.edge+dx, limit-half), cy]);
-          for (const r of rules) r.setActive_(true);
-          log("DuoBarJS anchor=" + link.mode);
-        }
-        panel.setTransform_([factor,0,0,factor,0,0]);
-        positionMode = link.mode;
-        return;
-      } catch (e) { log("DuoBarJS pin error " + e); }
-    }
-  }
-  unpin();
-  if (!panel.superview() || !panel.superview().isEqual_(bar)) bar.addSubview_(panel);
-  panel.setTransform_([scale,0,0,scale,0,0]);
-  panel.setCenter_([(left+right)/2, cy]);
-  positionMode = "center";
-}
 function render() {
   if (!enabled) return;
   if (!panel) makePanel();
+  if (!overlay) makeOverlay();
+  else { try { if (overlay.isHidden()) overlay.setHidden_(false); } catch (e) {} }
   const pct = Math.max(0, Math.min(100, Math.round((battery < 0 ? 1 : battery) * 100)));
   const maskKey = pct + ":" + wifi + ":" + cellular;
   if (maskKey !== lastKey) {
@@ -318,6 +216,14 @@ function render() {
   pctLabel.setTextColor_(t);
   chargeView.setTintColor_(charging ? colors.systemGreenColor()
     : (pct <= 20 ? colors.systemRedColor() : t));
+  let scale = 0.9, rightMargin = 32, topOffset = 28;
+  try { scale = pnum("scale", 0.9, 0.1); } catch (e) {}
+  try { rightMargin = pnum("rightMargin", 32, 0); } catch (e) {}
+  try { topOffset = pnum("topOffset", 28, 0); } catch (e) {}
+  let sw = 0;
+  try { sw = cls("UIScreen").mainScreen().bounds()[2]; } catch (e) {}
+  panel.setTransform_([scale,0,0,scale,0,0]);
+  panel.setCenter_([sw - rightMargin, topOffset]);
   panel.setHidden_(false);
 }
 function process(bar) {
@@ -335,18 +241,6 @@ function process(bar) {
     if (batteryView) readBattery();
     if (battery < 0) battery = 1;
     render();
-    if (bar && batteryView && cluster) {
-      // cluster is in foregroundView coords; convert to bar coords
-      let left = cluster[0], right = cluster[0]+cluster[2], cy = cluster[1]+cluster[3]/2;
-      try {
-        const fg = bar.foregroundView();
-        if (fg && !fg.isEqual_(bar)) {
-          const o = fg.convertRect_toView_([0,0,0,0], bar);
-          left += o[0]; right += o[0]; cy += o[1];
-        }
-      } catch (e) {}
-      position(bar, batteryView, leadingView ? leadingView.v : null, left, right, cy);
-    }
     if (!logged) { log("DuoBarJS data wifi=" + wifi + " cellular=" + cellular); logged = true; }
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
@@ -408,7 +302,7 @@ every(0.25, () => {
 onSwitch(on => {
   enabled = !!on;
   if (!enabled) {
-    try { unpin(); if (panel) panel.removeFromSuperview(); } catch (e) {}
+    try { if (panel) panel.setHidden_(true); } catch (e) {}
     try { if (overlay) overlay.setHidden_(true); } catch (e) {}
     for (const v of hidden) { try { v.setHidden_(false); } catch (e) {} }
     hidden.length = 0;
