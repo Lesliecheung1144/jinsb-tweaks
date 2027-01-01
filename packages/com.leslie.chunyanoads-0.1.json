@@ -1,0 +1,22 @@
+{
+ "id": "com.leslie.chunyanoads",
+ "name": "盏候春芽去广告",
+ "version": "0.1",
+ "author": "Leslie & Muse",
+ "description": "按住大师兄（盏候春芽）各广告联盟的开屏/弹窗广告入口。第一版带侦察：注入后看日志确认它用了哪几家广告 SDK。",
+ "section": "Apps",
+ "app": "com.zyx.xuncha",
+ "prefs": [
+  {
+   "key": "noads",
+   "title": "去开屏/弹窗广告",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "在「应用」页签选盏候春芽点 Inject。冷启动第一下开屏可能拦不住，注入后别上滑关掉它，后续连环弹窗会被按住。"
+  }
+ ],
+ "script": "// ChunYaNoAds v0.1 - diagnostic + splash/popup ad block for com.zyx.xuncha (大师兄)\n// always() on a class/method that does not exist only logs \"does not exist\",\n// so the log after Inject tells us which ad SDKs this app actually contains.\nconst targets = [\n  // 穿山甲 CSJ\n  [\"BUSplashAdView\", \"loadAdData\"],\n  [\"BUNativeExpressSplashView\", \"loadAdData\"],\n  // 优量汇 GDT\n  [\"GDTSplashAd\", \"loadAdAndShowInWindow:\"],\n  [\"GDTSplashAd\", \"loadAdAndShowInWindow:withBottomView:\"],\n  // 快手 KSAd\n  [\"KSSplashAdView\", \"loadAdData\"],\n  // 百度\n  [\"BaiduMobAdSplash\", \"loadAndDisplayUsingKeyWindow:\"],\n  // Sigmob\n  [\"WindSplashAd\", \"loadAdAndShowWithWindow:\"],\n  // GroMore\n  [\"ABUSplashAdView\", \"loadAdData\"],\n  // TopOn / AnyThink\n  [\"ATAdManager\", \"loadADWithPlacementID:extra:delegate:\"],\n];\nconst turns = targets.map(([c, sel]) => always(c, sel, 0));\nlog(\"ChunYaNoAds v0.1 loaded\");\nonSwitch(on => { for (const t of turns) t(on); });\n"
+}
