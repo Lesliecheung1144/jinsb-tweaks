@@ -289,6 +289,7 @@ function position(item,leading,left,right,cy,bw,bh) {
           pin.dx=dx;
           pin.half=half;
         }
+        if (pin.y && pin.dy!==offsetY) { pin.y.setConstant_(offsetY); pin.dy=offsetY; }
       } else {
         unpin(item);
         stopMotion(panel);
@@ -299,7 +300,7 @@ function position(item,leading,left,right,cy,bw,bh) {
         // Low priorities keep the replacement from moving system content.
         x.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
         const rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,y,bound];
-        item.pin={anchor,mode,rules,x,bound,dx,half};
+        item.pin={anchor,mode,rules,x,bound,dx,half,y,dy:offsetY};
         panel.setTranslatesAutoresizingMaskIntoConstraints_(false);
         if (!item.attached || wasGroup) panel.setCenter_([Math.min(edge+dx,limit-half),cy]);
         for (const rule of rules) rule.setActive_(true);
