@@ -1,0 +1,22 @@
+{
+ "id": "com.leslie.chunyanoads",
+ "name": "盏候春芽去广告",
+ "version": "0.2",
+ "author": "Leslie & Muse",
+ "description": "按住大师兄（盏候春芽）的优量汇开屏/插屏广告入口，并记录弹窗来源。注入后别上滑关掉它。",
+ "section": "Apps",
+ "app": "com.zyx.xuncha",
+ "prefs": [
+  {
+   "key": "noads",
+   "title": "去开屏/弹窗广告",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "在「应用」页签选盏候春芽点 Inject。冷启动第一下开屏可能拦不住，注入后别上滑关掉它，后续连环弹窗会被按住。"
+  }
+ ],
+ "script": "// ChunYaNoAds v0.2 - GDT (优量汇) confirmed present in v0.1 log; others absent.\n// Adds: more GDT entry points + presentation logging to identify the 2nd ad.\nconst targets = [\n  [\"GDTSplashAd\", \"loadAdAndShowInWindow:\"],\n  [\"GDTSplashAd\", \"loadAdAndShowInWindow:withBottomView:\"],\n  [\"GDTSplashAd\", \"loadAdAndShowInWindow:withLogoImage:skipView:\"],\n  [\"GDTSplashAd\", \"loadAd\"],\n  [\"GDTUnifiedInterstitialAd\", \"loadAd\"],\n  [\"GDTUnifiedInterstitialAd\", \"presentAdFromRootViewController:\"],\n  [\"GDTUnifiedNativeAd\", \"loadAdWithAdCount:\"],\n  [\"GDTNativeExpressAd\", \"loadAd:\"],\n];\nconst turns = targets.map(([c, sel]) => always(c, sel, 0));\n// Identify whatever presents the second ad: log presented view-controller classes.\nhook(\"UIViewController\", \"presentViewController:animated:completion:\", (self, orig, vc, animated, completion) => {\n  try { log(\"present: \" + String(vc.class())); } catch (e) {}\n  orig(vc, animated, completion);\n});\nhook(\"UIViewController\", \"viewDidAppear:\", (self, orig, animated) => {\n  orig(animated);\n  try {\n    const n = String(self.class());\n    if (/ad|splash|popup|gdt|banner|interstitial/i.test(n)) log(\"appeared: \" + n);\n  } catch (e) {}\n});\nlog(\"ChunYaNoAds v0.2 loaded\");\nonSwitch(on => { for (const t of turns) t(on); });\n"
+}

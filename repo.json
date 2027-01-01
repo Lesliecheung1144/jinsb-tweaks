@@ -16,13 +16,13 @@
   {
    "id": "com.leslie.chunyanoads",
    "name": "盏候春芽去广告",
-   "version": "0.1",
+   "version": "0.2",
    "author": "Leslie & Muse",
-   "description": "按住大师兄（盏候春芽）各广告联盟的开屏/弹窗广告入口。第一版带侦察：注入后看日志确认它用了哪几家广告 SDK。",
+   "description": "按住大师兄（盏候春芽）的优量汇开屏/插屏广告入口，并记录弹窗来源。注入后别上滑关掉它。",
    "section": "Apps",
    "app": "com.zyx.xuncha",
-   "file": "packages/com.leslie.chunyanoads-0.1.json",
-   "sha256": "14183be7ff10ab62d99d0e2ac669121f6d90ae584d6e59ad48db1ea2d9378c2b"
+   "file": "packages/com.leslie.chunyanoads-0.2.json",
+   "sha256": "6e66588b332449829770544e12a2a1e35f686c3ae05576fd23194a5df5c80594"
   }
  ]
 }
