@@ -1,8 +1,8 @@
-// DuoBarJS v1.2 - template-image engine (technique after Lober26 DuoBar):
+// DuoBarJS v1.3 - template-image engine (technique after Lober26 DuoBar):
 // ring/wifi/dots rendered as template PNG masks; UIKit tint does the coloring.
 // Style: percent on top, charging-green progress arc, wifi center, cellular dots.
 let enabled = true, busy = false, logged = false;
-let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null, batteryView = null;
+let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null, batteryView = null, leadingView = null;
 const hidden = [];
 let panel = null, inkView = null, chargeView = null, pctLabel = null, lastKey = "";
 const W = 34, H = 34, S = 3;
@@ -112,6 +112,8 @@ function walk(view, host, rightEdge, cluster, depth) {
         } catch (e) {}
       }
       if (/BatteryView/.test(cn)) batteryView = sub;
+      if (/CellularSignalView|WifiSignalIconView/.test(cn) && r && (!leadingView || r[0] < leadingView.x))
+        leadingView = { v: sub, x: r[0] };
       const leaf = sub.subviews().length === 0;
       const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
@@ -145,10 +147,22 @@ function process(bar) {
     try { const c = bar.foregroundColor(); if (c) tint = c; } catch (e) {}
     if (battery < 0) battery = 1;
     if (!panel) makePanel();
-    if (panel.superview() !== host) host.addSubview_(panel);
     const hb = host.bounds();
+    leadingView = null;
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
     if (!cluster) { busy = false; return; }
+    // mount in the container UIKit animates on swipe-home (ancestor of the
+    // leading signal glyph that also contains the battery glyph)
+    let mount = host;
+    if (leadingView && batteryView) {
+      let anc = leadingView.v.superview();
+      for (let i = 0; anc && i < 8 && !anc.isEqual_(host); i++, anc = anc.superview()) {
+        const aw = anc.bounds()[2];
+        if (aw > 0 && aw < hb[2] * 0.65 && !anc.isHidden() &&
+            batteryView.isDescendantOfView_(anc) && !anc.clipsToBounds()) { mount = anc; break; }
+      }
+    }
+    if (panel.superview() !== mount) mount.addSubview_(panel);
     try { if (batteryView) { const lv = batteryView.chargePercent();
       if (lv >= 0 && lv <= 1) battery = lv; } } catch (e) {}
     const pct = Math.round(battery * 100);
@@ -170,9 +184,13 @@ function process(bar) {
     const size = W * scale;
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
     panel.setTransform_([scale,0,0,scale,0,0]);
-    panel.setCenter_([cx, cy]);
+    let px = cx, py = cy;
+    if (mount !== host) {
+      try { const o = mount.convertRect_toView_([0,0,0,0], host); px -= o[0]; py -= o[1]; } catch (e) {}
+    }
+    panel.setCenter_([px, py]);
     panel.setHidden_(false);
-    host.bringSubviewToFront_(panel);
+    mount.bringSubviewToFront_(panel);
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
 }
@@ -194,4 +212,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v1.2 loaded");
+log("DuoBarJS v1.3 loaded");
