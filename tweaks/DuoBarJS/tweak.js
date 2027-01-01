@@ -1,4 +1,4 @@
-// DuoBarJS v1.3 - template-image engine (technique after Lober26 DuoBar):
+// DuoBarJS v1.4 - template-image engine (technique after Lober26 DuoBar):
 // ring/wifi/dots rendered as template PNG masks; UIKit tint does the coloring.
 // Style: percent on top, charging-green progress arc, wifi center, cellular dots.
 let enabled = true, busy = false, logged = false;
@@ -92,6 +92,28 @@ function makePanel() {
   pctLabel.setAdjustsFontSizeToFitWidth_(true);
   panel.addSubview_(pctLabel);
 }
+let overlay = null;
+function makeOverlay() {
+  let best = null, most = -1;
+  for (const sc of cls("UIApplication").sharedApplication().connectedScenes().allObjects()) {
+    if (!sc.isKindOfClass_(cls("UIWindowScene"))) continue;
+    const n = (sc.activationState() === 0 ? 1 : 0) +
+      (sc.session().role() === "UIWindowSceneSessionRoleApplication" ? 2 : 0);
+    if (n > most) { most = n; best = sc; }
+  }
+  const screen = cls("UIScreen").mainScreen().bounds();
+  const empty = cls("UIWindow").alloc();
+  overlay = best ? empty.initWithWindowScene_(best) : empty.initWithFrame_(screen);
+  const page = cls("UIViewController").alloc().init();
+  overlay.setFrame_(screen); overlay.setWindowLevel_(100000001);
+  overlay.setBackgroundColor_(cls("UIColor").clearColor());
+  overlay.setUserInteractionEnabled_(false);
+  page.view().setBackgroundColor_(cls("UIColor").clearColor());
+  page.view().setUserInteractionEnabled_(false);
+  overlay.setRootViewController_(page);
+  page.view().addSubview_(panel);
+  overlay.setHidden_(false);
+}
 function isKnown(cn) {
   return cn.indexOf("STUIStatusBar") === 0 && /Battery|Wifi|Cellular|Signal|AirplaneMode/.test(cn);
 }
@@ -151,20 +173,8 @@ function process(bar) {
     leadingView = null;
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
     if (!cluster) { busy = false; return; }
-    // mount in the container UIKit animates on swipe-home (ancestor of the
-    // leading signal glyph that also contains the battery glyph)
-    let mount = host;
-    if (leadingView && batteryView) {
-      let anc = leadingView.v.superview();
-      for (let i = 0; anc && i < 8 && !anc.isEqual_(host); i++, anc = anc.superview()) {
-        const aw = anc.bounds()[2];
-        if (aw > 0 && aw < hb[2] * 0.65 && !anc.isHidden() &&
-            batteryView.isDescendantOfView_(anc) && !anc.clipsToBounds()) { mount = anc; break; }
-      }
-    }
-    if (panel.superview() !== mount) mount.addSubview_(panel);
-    try { if (batteryView) { const lv = batteryView.chargePercent();
-      if (lv >= 0 && lv <= 1) battery = lv; } } catch (e) {}
+    if (!overlay) makeOverlay();
+    if (overlay.isHidden()) overlay.setHidden_(false);
     const pct = Math.round(battery * 100);
     const key = [pct, wifi, cellular, charging].join(":");
     if (key !== lastKey) {
@@ -181,16 +191,10 @@ function process(bar) {
     chargeView.setTintColor_(charging ? colors.systemGreenColor()
       : (pct <= 20 ? colors.systemRedColor() : t));
     const scale = Number(pref("scale")) || 1;
-    const size = W * scale;
-    const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
+    const sw = cls("UIScreen").mainScreen().bounds()[2];
     panel.setTransform_([scale,0,0,scale,0,0]);
-    let px = cx, py = cy;
-    if (mount !== host) {
-      try { const o = mount.convertRect_toView_([0,0,0,0], host); px -= o[0]; py -= o[1]; } catch (e) {}
-    }
-    panel.setCenter_([px, py]);
+    panel.setCenter_([sw - (Number(pref("rightMargin")) || 32), Number(pref("topOffset")) || 28]);
     panel.setHidden_(false);
-    mount.bringSubviewToFront_(panel);
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
 }
@@ -212,4 +216,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v1.3 loaded");
+log("DuoBarJS v1.4 loaded");
