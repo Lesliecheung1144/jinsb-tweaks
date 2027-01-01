@@ -1,4 +1,4 @@
-// NetHUD+ v1.1 - restyles the built-in NetHUD line: down/up order, per-direction colours
+// NetHUD+ v1.2 - restyles the built-in NetHUD line: down/up order, per-direction colours
 // (auto = the system's legible status-bar colour, applied the moment the system computes it),
 // x/y offset, font size, weight, opacity, optional translucent backdrop.
 const COLORS = {
@@ -66,8 +66,12 @@ function transformFrame(f) {
   const size = Number(pref("fontSize")) || 9;
   const scale = size / 9;
   const w = f[2] * scale, h = Math.max(f[3], size + 4);
-  return [f[0] - (w - f[2]) / 2 + (Number(pref("xOffset")) || 0),
-          f[1] + (Number(pref("yOffset")) || 0), w, h];
+  let x = f[0] - (w - f[2]) / 2 + (Number(pref("xOffset")) || 0);
+  try {
+    const hostW = netLabel.superview().bounds()[2];
+    if (hostW > w) x = Math.max(4, Math.min(x, hostW - w - 4));
+  } catch (e) {}
+  return [x, f[1] + (Number(pref("yOffset")) || 0), w, h];
 }
 hook("UILabel", "setFrame:", (self, orig, frame) => {
   if (enabled && !applying && isNetLabel(self)) { netLabel = self; orig(transformFrame(frame)); }
@@ -124,4 +128,4 @@ onSwitch(on => {
     if (lastRaw) netLabel.setText_(lastRaw);
   }
 });
-log("NetHUD+ v1.1 loaded");
+log("NetHUD+ v1.2 loaded");

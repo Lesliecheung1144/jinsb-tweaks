@@ -526,7 +526,7 @@ onPrefs(()=>{ if (enabled) { settings(); refresh(); } });
 onSwitch(toggle);
 toggle(true);
 let probe=0;
-every(.4,()=>{
+every(.25,()=>{
   if (!enabled) return;
   // Check only the Wi-Fi entry between full status updates. A full window walk
   // still runs at the original cadence, never on each animation frame.

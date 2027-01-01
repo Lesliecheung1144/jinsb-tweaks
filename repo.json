@@ -5,24 +5,24 @@
   {
    "id": "com.leslie.nethudplus",
    "name": "NetHUD+ 样式",
-   "version": "1.1",
+   "version": "1.2",
    "author": "Leslie & Muse",
    "description": "给内置 NetHUD 网速加上下行单独颜色、左右/上下位置、字号、粗细、透明度和背景。需先开启内置 NetHUD。",
    "section": "Status Bar",
    "only": "bar",
-   "file": "packages/com.leslie.nethudplus-1.1.json",
-   "sha256": "c1b3ed81c7ebad0a27b2a0c47fd42a0f616c1c6c3baf7dc510f86dddab9e6143"
+   "file": "packages/com.leslie.nethudplus-1.2.json",
+   "sha256": "e6f4fb32979b916107e1f51c7e42982fbbf3a95c637d078276e225eab21476eb"
   },
   {
    "id": "com.leslie.duobarjs",
    "name": "Duo 状态栏（Lober26 修复版）",
-   "version": "2.0",
+   "version": "2.1",
    "author": "Leslie & Muse, after 34306/DuoBar",
    "description": "iPhone Duo 同款三合一状态栏：顶部电量数字、充电绿环、Wi-Fi、蜂窝圆点。模板图片引擎，原生级响应。",
    "section": "Status Bar",
    "only": "bar",
-   "file": "packages/com.leslie.duobarjs-2.0.json",
-   "sha256": "aa637ab7c98fc7aa11329c1c7e6bf7023af45c7a65f9e0f49a2d27f0fff38b54"
+   "file": "packages/com.leslie.duobarjs-2.1.json",
+   "sha256": "e035cae33a9beb51a63ab9b64218bd8f7d2ee8c0b0669b25c41c31b8ef61caba"
   }
  ]
 }
