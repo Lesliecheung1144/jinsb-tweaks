@@ -530,7 +530,7 @@ every(.4,()=>{
   if (!enabled) return;
   // Check only the Wi-Fi entry between full status updates. A full window walk
   // still runs at the original cadence, never on each animation frame.
-  if (++probe%10) {
+  if (false) {
     for (const item of items) {
       if (!item.attached || item.pending) continue;
       const data=optional(item.bar,'currentData') || optional(item.bar,'currentAggregatedData');
@@ -549,27 +549,4 @@ every(.4,()=>{
     discover();
     if (items.length!==count) refresh();
   }
-});
-
-// --- Muse fix: instant glyph hiding on layout ---
-hook('STUIStatusBar', 'layoutSubviews', (bar, orig) => {
-  orig();
-  if (!enabled) return;
-  try {
-    const fg = optional(bar, 'foregroundView') || bar;
-    const bw = bar.bounds()[2];
-    (function walk(v, depth) {
-      if (depth > 8) return;
-      for (const sub of v.subviews()) {
-        const name = String(sub).split(':')[0];
-        if (/STUIStatusBar.*(Wifi|Cellular|Signal|AirplaneMode)/.test(name)) {
-          if (!sub.isHidden()) sub.setHidden_(true);
-        } else if (name === 'STUIStatusBarStringView') {
-          const r = sub.convertRect_toView_(sub.bounds(), bar);
-          if (r[0] + r[2]/2 > bw * 0.52 && !sub.isHidden()) sub.setHidden_(true);
-        }
-        walk(sub, depth + 1);
-      }
-    })(fg, 0);
-  } catch (e) {}
 });

@@ -16,13 +16,13 @@
   {
    "id": "com.leslie.duobarjs",
    "name": "Duo 状态栏（Lober26 修复版）",
-   "version": "1.9",
+   "version": "2.0",
    "author": "Leslie & Muse, after 34306/DuoBar",
    "description": "iPhone Duo 同款三合一状态栏：顶部电量数字、充电绿环、Wi-Fi、蜂窝圆点。模板图片引擎，原生级响应。",
    "section": "Status Bar",
    "only": "bar",
-   "file": "packages/com.leslie.duobarjs-1.9.json",
-   "sha256": "39acd4cc53f37750e197219275fb5cd6385aec64bba7f4bd1ebfc18e0d451c7a"
+   "file": "packages/com.leslie.duobarjs-2.0.json",
+   "sha256": "aa637ab7c98fc7aa11329c1c7e6bf7023af45c7a65f9e0f49a2d27f0fff38b54"
   }
  ]
 }
