@@ -1,10 +1,10 @@
-// DuoBarJS v0.7 (rollback to v0.5) - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v0.8 - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
 let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 const hidden = [];
-let ring = null, layers = null, pctLabel = null, lastSize = 30;
+let ring = null, layers = null, pctLabel = null, lastSize = 30, batteryView = null;
 
 function makeRing() {
   const v = cls("UIView").alloc().initWithFrame_([0, 0, 30, 30]);
@@ -100,6 +100,7 @@ function walk(view, host, rightEdge, cluster, depth) {
           if (sub.textColor()) tint = sub.textColor();
         } catch (e) {}
       }
+      if (/BatteryView/.test(cn)) batteryView = sub;
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
       if (match && enabled) {
         if ((!sub.isHidden() || hidden.indexOf(sub) >= 0) && r) {
@@ -142,15 +143,29 @@ function process(bar) {
     } catch (e) {}
     if (battery < 0) battery = 1;
     if (!ring) ring = makeRing();
-    if (ring.superview() !== host) host.addSubview_(ring);
     const hb = host.bounds();
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
+    // mount inside the container that UIKit animates during swipe-home,
+    // so the ring rides the native transition instead of catching up after it
+    let mount = host;
+    if (batteryView) {
+      let anc = batteryView.superview();
+      for (let i = 0; anc && i < 6; i++, anc = anc.superview()) {
+        const aw = anc.bounds()[2];
+        if (aw > 0 && aw < hb[2] * 0.65 && !anc.isHidden()) { mount = anc; break; }
+      }
+    }
+    if (ring.superview() !== mount) mount.addSubview_(ring);
     if (!cluster) { busy = false; return; }  // transition: keep last frame, do not blink
     ring.setHidden_(false);
     const size = 30 * (Number(pref("scale")) || 1);
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
-    ring.setFrame_([Math.round(cx - size/2), Math.round(cy - size/2), size, size]);
-    host.bringSubviewToFront_(ring);
+    let fx = cx - size/2, fy = cy - size/2;
+    if (mount !== host) {
+      try { const o = mount.convertRect_toView_([0,0,0,0], host); fx -= o[0]; fy -= o[1]; } catch (e) {}
+    }
+    ring.setFrame_([Math.round(fx), Math.round(fy), size, size]);
+    mount.bringSubviewToFront_(ring);
     draw(size, tint || cls("UIColor").whiteColor());
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
@@ -170,4 +185,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.7 (rollback to v0.5) loaded");
+log("DuoBarJS v0.8 loaded");
