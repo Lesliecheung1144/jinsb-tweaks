@@ -1,83 +1,96 @@
-// DuoBarJS v1.0 (rollback to v0.5) - faithful JS port of 34306/DuoBar logic:
-// hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
-// hide stock glyphs in foregroundView, draw Duo ring in place.
+// DuoBarJS v1.1 - template-image engine (technique after Lober26 DuoBar):
+// ring/wifi/dots rendered as template PNG masks; UIKit tint does the coloring.
+// Style: percent on top, charging-green progress arc, wifi center, cellular dots.
 let enabled = true, busy = false, logged = false;
 let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 const hidden = [];
-let ring = null, layers = null, pctLabel = null, lastSize = 30;
+let panel = null, inkView = null, chargeView = null, pctLabel = null, lastKey = "";
+const W = 34, H = 34, S = 3;
 
-function makeRing() {
-  const v = cls("UIView").alloc().initWithFrame_([0, 0, 30, 30]);
-  v.setUserInteractionEnabled_(false); v.setBackgroundColor_(cls("UIColor").clearColor());
-  const L = {};
-  const mk = () => { const l = cls("CAShapeLayer").layer();
-    l.setFillColor_(cls("UIColor").clearColor().CGColor()); l.setLineCap_("round");
-    v.layer().addSublayer_(l); return l; };
-  L.trackL = mk(); L.trackR = mk(); L.arcL = mk(); L.arcR = mk();
-  L.wifi1 = mk(); L.wifi2 = mk();
-  L.dot = cls("CAShapeLayer").layer(); v.layer().addSublayer_(L.dot);
-  L.dots = [mk(), mk(), mk(), mk()];
-  for (const d of L.dots) d.setStrokeColor_(cls("UIColor").clearColor().CGColor());
-  pctLabel = cls("UILabel").alloc().init();
-  pctLabel.setTextAlignment_(1); v.addSubview_(pctLabel);
-  layers = L; return v;
+// --- minimal PNG encoder (indexed, 16 alpha levels) ---
+function word(n) { return [n>>>24, n>>>16&255, n>>>8&255, n&255]; }
+function chunk(type, bytes) {
+  const body = Array.from(type, c => c.charCodeAt(0)).concat(bytes);
+  let crc = -1;
+  for (const b of body) { crc ^= b; for (let j = 0; j < 8; j++) crc = (crc>>>1) ^ ((crc&1) ? 0xedb88320 : 0); }
+  return word(bytes.length).concat(body, word(~crc));
 }
-function draw(size, tint) {
-  lastSize = size;
-  try { cls("CATransaction").begin(); cls("CATransaction").setDisableActions_(true); } catch (e) {}
-  const s = size / 436, X = v => size/2 + (v - 237) * s, Y = v => size/2 + (v - 211) * s;
-  const cx = X(237), cy = Y(211), r = 163 * s, ringW = 26 * s;
-  let lum = 1;
-  try { const c = tint.CGColor(); const comps = cls("CIColor").colorWithCGColor_(c);
-    lum = 0.299*comps.red() + 0.587*comps.green() + 0.114*comps.blue(); } catch (e) {}
-  const inactive = cls("UIColor").colorWithWhite_alpha_(lum < 0.5 ? 0 : 1, 0.33);
-  let bcol = tint;
-  const pct = Math.round(battery * 100);
-  if (charging) bcol = cls("UIColor").colorWithRed_green_blue_alpha_(52/255, 199/255, 89/255, 1);
-  else if (pct <= 20) bcol = cls("UIColor").colorWithRed_green_blue_alpha_(1, 59/255, 48/255, 1);
-  const arcPath = (a0, a1) => cls("UIBezierPath").bezierPathWithArcCenter_radius_startAngle_endAngle_clockwise_(
-    [cx, cy], r, a0 * Math.PI/180, a1 * Math.PI/180, true).CGPath();
-  const setArc = (l, a0, a1, col) => { l.setPath_(arcPath(a0, a1)); l.setLineWidth_(ringW);
-    l.setStrokeColor_(col.CGColor()); l.setHidden_(a1 <= a0); };
-  const full = pct >= 100, leftEnd = full ? 231 : 236, rightStart = full ? 309 : 304;
-  setArc(layers.trackL, 151.5, leftEnd, inactive);
-  setArc(layers.trackR, rightStart, 388.5, inactive);
-  const progEnd = 151.5 + 237 * Math.max(0, Math.min(1, battery));
-  setArc(layers.arcL, 151.5, Math.min(progEnd, leftEnd), bcol);
-  setArc(layers.arcR, rightStart, Math.min(progEnd, 388.5), bcol);
-  pctLabel.setText_(String(pct));
-  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(Math.max(7, 92 * s)));
-  pctLabel.setTextColor_(tint);
-  pctLabel.setFrame_([cx - 90*s, Y(60) - 70*s, 180*s, 140*s]); pctLabel.setHidden_(false);
-  // cellular dots
-  const dotx = [143, 202, 272, 331], doty = [342, 372, 372, 342];
-  for (let i = 0; i < 4; i++) {
-    const p = cls("UIBezierPath").bezierPathWithArcCenter_radius_startAngle_endAngle_clockwise_(
-      [X(dotx[i]), Y(doty[i])], 18*s, 0, Math.PI*2, true);
-    layers.dots[i].setPath_(p.CGPath());
-    layers.dots[i].setFillColor_((cellular > i ? tint : inactive).CGColor());
+function b64(bytes) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]<<16) | (bytes[i+1]<<8) | bytes[i+2];
+    s += A[n>>>18] + A[n>>>12&63] + (i+1 < bytes.length ? A[n>>>6&63] : '=') + (i+2 < bytes.length ? A[n&63] : '=');
   }
-  // wifi fan
-  const wifiPath = (x0,y0,x1,y1,cx0,cy0,cx1,cy1) => {
-    const p = cls("UIBezierPath").bezierPath();
-    p.moveToPoint_([X(x0), Y(y0)]);
-    p.addCurveToPoint_controlPoint1_controlPoint2_([X(x1), Y(y1)], [X(cx0), Y(cy0)], [X(cx1), Y(cy1)]);
-    return p.CGPath();
-  };
-  const showWifi = wifi >= 0;
-  layers.wifi1.setHidden_(!showWifi); layers.wifi2.setHidden_(!showWifi); layers.dot.setHidden_(!showWifi);
-  if (showWifi) {
-    layers.wifi1.setPath_(wifiPath(171,194,304,194,205,160,269,160));
-    layers.wifi1.setLineWidth_(21*s);
-    layers.wifi1.setStrokeColor_((wifi >= 2 ? tint : inactive).CGColor());
-    layers.wifi2.setPath_(wifiPath(199,224,277,224,220,203,256,203));
-    layers.wifi2.setLineWidth_(21*s);
-    layers.wifi2.setStrokeColor_((wifi >= 1 ? tint : inactive).CGColor());
-    const dp = cls("UIBezierPath").bezierPathWithArcCenter_radius_startAngle_endAngle_clockwise_(
-      [X(237), Y(262)], 17*s, 0, Math.PI*2, true);
-    layers.dot.setPath_(dp.CGPath()); layers.dot.setFillColor_(tint.CGColor());
+  return s;
+}
+function png(rows) {
+  let a = 1, b = 0;
+  for (const byte of rows) { a = (a+byte)%65521; b = (b+a)%65521; }
+  const n = rows.length;
+  const z = [120,1,1,n&255,n>>8,~n&255,(~n>>8)&255].concat(rows, word((b<<16)|a));
+  const header = word(W*S).concat(word(H*S), [8,3,0,0,0]);
+  return b64([137,80,78,71,13,10,26,10].concat(chunk('IHDR', header),
+    chunk('PLTE', Array(48).fill(255)),
+    chunk('tRNS', Array.from({length:16}, (_,i) => 17*i)),
+    chunk('IDAT', z), chunk('IEND', [])));
+}
+// --- masks in our design space (436 units, centre 237,211, r 163) ---
+function masks(pct, wifiLv, cell) {
+  const ink = [], charge = [];
+  const cov = d => Math.min(1, Math.max(0, .5 - S*d));
+  const lvl = pct / 100, progEnd = 151.5 + 237 * lvl;
+  const leftEnd = pct >= 100 ? 231 : 236, rightStart = pct >= 100 ? 309 : 304;
+  const dotx = [143,202,272,331], doty = [342,372,372,342];
+  for (let j = 0; j < H*S; j++) {
+    ink.push(0); charge.push(0);
+    for (let i = 0; i < W*S; i++) {
+      const x = (i+.5)/S, y = (j+.5)/S;
+      const dx = (x - W/2) / (W/436), dy = (y - H/2) / (H/436);
+      const px = 237 + dx, py = 211 + dy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      let ang = Math.atan2(dy, dx) * 180/Math.PI; if (ang < 0) ang += 360;
+      const ringBand = cov(Math.abs(dist - 163) * (W/436) - 13 * (W/436));
+      const inTrack = (ang >= 151.5 && ang <= leftEnd) || (ang >= rightStart || ang <= 28.5);
+      let aInk = inTrack ? ringBand * 0.33 : 0;
+      const inProg = (ang >= 151.5 && ang <= Math.min(progEnd, leftEnd)) ||
+                     (progEnd > rightStart && (ang >= rightStart || ang <= progEnd - 360));
+      let aCharge = inProg ? ringBand : 0;
+      // wifi fan: two arcs + dot, centre ~(237,250)
+      if (wifiLv >= 0) {
+        const wd = Math.sqrt((px-237)*(px-237) + (py-285)*(py-285));
+        const wang = Math.atan2(py-285, px-237) * 180/Math.PI;
+        if (wang < -35 && wang > -145) {
+          if (Math.abs(wd - 105) < 11) aInk = Math.max(aInk, wifiLv >= 2 ? 1 : 0.33);
+          if (Math.abs(wd - 68) < 11) aInk = Math.max(aInk, wifiLv >= 1 ? 1 : 0.33);
+        }
+        if (Math.sqrt((px-237)*(px-237) + (py-262)*(py-262)) < 17) aInk = 1;
+      }
+      for (let k = 0; k < 4; k++) {
+        const dd = Math.sqrt((px-dotx[k])*(px-dotx[k]) + (py-doty[k])*(py-doty[k]));
+        if (dd < 18) aInk = Math.max(aInk, cell > k ? 1 : 0.33);
+      }
+      ink.push(Math.round(aInk * 15));
+      charge.push(Math.round(aCharge * 15));
+    }
   }
-  try { cls("CATransaction").commit(); } catch (e) {}
+  return [png(ink), png(charge)];
+}
+function templateImage(data) {
+  const bytes = cls("NSData").alloc().initWithBase64EncodedString_options_(data, 0);
+  return cls("UIImage").imageWithData_scale_(bytes, S).imageWithRenderingMode_(2);
+}
+function makePanel() {
+  panel = cls("UIView").alloc().initWithFrame_([0,0,W,H]);
+  panel.setUserInteractionEnabled_(false);
+  inkView = cls("UIImageView").alloc().initWithFrame_([0,0,W,H]);
+  chargeView = cls("UIImageView").alloc().initWithFrame_([0,0,W,H]);
+  panel.addSubview_(inkView); panel.addSubview_(chargeView);
+  pctLabel = cls("UILabel").alloc().initWithFrame_([6,0,22,10]);
+  pctLabel.setTextAlignment_(1);
+  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(9.6));
+  pctLabel.setAdjustsFontSizeToFitWidth_(true);
+  panel.addSubview_(pctLabel);
 }
 function isKnown(cn) {
   return cn.indexOf("STUIStatusBar") === 0 && /Battery|Wifi|Cellular|Signal|AirplaneMode/.test(cn);
@@ -86,13 +99,11 @@ function walk(view, host, rightEdge, cluster, depth) {
   if (!view || depth > 8) return cluster;
   let subs = []; try { subs = view.subviews(); } catch (e) { return cluster; }
   for (const sub of subs) {
-    if (sub === ring) continue;
+    if (sub === panel) continue;
     try {
       const cn = String(sub.class());
       let r = null;
       try { r = sub.convertRect_toView_(sub.bounds(), host); } catch (e) {}
-      const leaf = sub.subviews().length === 0;
-      const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
       if (cn === "STUIStatusBarStringView") {
         try { const t = sub.text();
           if (r && (r[0] + r[2]/2) > rightEdge && typeof t === "string" && /^\d{1,3}%?$/.test(t))
@@ -100,6 +111,8 @@ function walk(view, host, rightEdge, cluster, depth) {
           if (sub.textColor()) tint = sub.textColor();
         } catch (e) {}
       }
+      const leaf = sub.subviews().length === 0;
+      const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
       if (match && enabled) {
         if ((!sub.isHidden() || hidden.indexOf(sub) >= 0) && r) {
@@ -120,38 +133,43 @@ function process(bar) {
   try {
     const host = bar.foregroundView() || bar;
     if (!host || !bar.window()) { busy = false; return; }
-    // data model
     let d = null;
     try { d = bar.currentData() || bar.currentAggregatedData(); } catch (e) {}
     if (d) {
       try { const w = d.wifiEntry(); if (w) wifi = w.isEnabled() ? w.displayValue() : -1; } catch (e) {}
       try { const ce = d.cellularEntry(); if (ce) cellular = ce.isEnabled() ? ce.displayValue() : -1; } catch (e) {}
-      for (const name of ["batteryEntry","mainBatteryEntry","batteryPercentEntry","batteryLevelEntry"]) {
-        try { const b = d[name]();
-          if (b) { if (!logged) log(name + " enabled=" + b.isEnabled() + " value=" + b.displayValue());
-            if (b.isEnabled()) { const v = b.displayValue(); if (v >= 0 && v <= 100) battery = v / 100; } break; }
-        } catch (e) { if (!logged) log(name + " no"); }
-      }
-      if (!logged) log("data wifi=" + wifi + " cellular=" + cellular + " battery=" + battery);
-    } else if (!logged) log("no status bar data");
-    logged = true;
-    // charging state via UIDevice (read-only state, no monitoring enable)
-    try { const dev = cls("UIDevice").currentDevice();
-      const st = dev.batteryState(); charging = (st === 2 || st === 3);
-      if (battery < 0) { const lv = dev.batteryLevel(); if (lv >= 0) battery = lv; }
-    } catch (e) {}
+      try { const st = d.mainBatteryEntry().state(); charging = (st === 1 || st === 2); } catch (e) {}
+      if (!logged) { log("data wifi=" + wifi + " cellular=" + cellular); logged = true; }
+    }
+    try { const c = bar.foregroundColor(); if (c) tint = c; } catch (e) {}
     if (battery < 0) battery = 1;
-    if (!ring) ring = makeRing();
-    if (ring.superview() !== host) host.addSubview_(ring);
+    if (!panel) makePanel();
+    if (panel.superview() !== host) host.addSubview_(panel);
     const hb = host.bounds();
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
-    if (!cluster) { busy = false; return; }  // transition: keep last frame, do not blink
-    ring.setHidden_(false);
-    const size = 30 * (Number(pref("scale")) || 1);
+    if (!cluster) { busy = false; return; }
+    const pct = Math.round(battery * 100);
+    const key = [pct, wifi, cellular, charging].join(":");
+    if (key !== lastKey) {
+      const imgs = masks(pct, wifi, cellular);
+      inkView.setImage_(templateImage(imgs[0]));
+      chargeView.setImage_(templateImage(imgs[1]));
+      pctLabel.setText_(String(pct));
+      lastKey = key;
+    }
+    const t = tint || cls("UIColor").whiteColor();
+    inkView.setTintColor_(t);
+    pctLabel.setTextColor_(t);
+    const colors = cls("UIColor");
+    chargeView.setTintColor_(charging ? colors.systemGreenColor()
+      : (pct <= 20 ? colors.systemRedColor() : t));
+    const scale = Number(pref("scale")) || 1;
+    const size = W * scale;
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
-    ring.setFrame_([Math.round(cx - size/2), Math.round(cy - size/2), size, size]);
-    host.bringSubviewToFront_(ring);
-    draw(size, tint || cls("UIColor").whiteColor());
+    panel.setTransform_([scale,0,0,scale,0,0]);
+    panel.setCenter_([cx, cy]);
+    panel.setHidden_(false);
+    host.bringSubviewToFront_(panel);
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
 }
@@ -159,15 +177,18 @@ hook("STUIStatusBar", "layoutSubviews", (self, orig) => { orig(); process(self);
 hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes) => {
   orig(attributes);
   try { const c = attributes && attributes.valueForKey_("textColor");
-    if (c && (!tint || !c.isEqual_(tint))) { tint = c; if (ring && !ring.isHidden()) draw(lastSize, tint); } } catch (e) {}
+    if (c) { tint = c;
+      if (inkView) { inkView.setTintColor_(c); pctLabel.setTextColor_(c);
+        if (!charging && Math.round(battery*100) > 20) chargeView.setTintColor_(c); } }
+  } catch (e) {}
 });
 every(0.25, () => { for (const b of views("STUIStatusBar")) process(b); });
 onSwitch(on => {
   enabled = on;
   if (!on) {
-    if (ring) ring.setHidden_(true);
+    if (panel) panel.setHidden_(true);
     for (const v of hidden) { try { v.setHidden_(false); } catch (e) {} }
     hidden.length = 0;
   }
 });
-log("DuoBarJS v1.0 (rollback to v0.5) loaded");
+log("DuoBarJS v1.1 loaded");
