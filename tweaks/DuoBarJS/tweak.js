@@ -1,8 +1,8 @@
-// DuoBarJS v0.2 - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v0.3 - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
-let wifi = 3, cellular = 4, battery = 1, charging = false;
+let wifi = 3, cellular = 4, battery = -1, charging = false, tint = null;
 const hidden = [];
 let ring = null, layers = null, pctLabel = null;
 
@@ -25,8 +25,10 @@ function makeRing() {
 function draw(size, tint) {
   const s = size / 436, X = v => size/2 + (v - 237) * s, Y = v => size/2 + (v - 211) * s;
   const cx = X(237), cy = Y(211), r = 163 * s, ringW = 26 * s;
-  const dark = false;
-  const inactive = cls("UIColor").colorWithWhite_alpha_(1, 0.33);
+  let lum = 1;
+  try { const c = tint.CGColor(); const comps = cls("CIColor").colorWithCGColor_(c);
+    lum = 0.299*comps.red() + 0.587*comps.green() + 0.114*comps.blue(); } catch (e) {}
+  const inactive = cls("UIColor").colorWithWhite_alpha_(lum < 0.5 ? 0 : 1, 0.33);
   let bcol = tint;
   const pct = Math.round(battery * 100);
   if (charging) bcol = cls("UIColor").colorWithRed_green_blue_alpha_(52/255, 199/255, 89/255, 1);
@@ -88,6 +90,12 @@ function walk(view, host, rightEdge, cluster, depth) {
       try { r = sub.convertRect_toView_(sub.bounds(), host); } catch (e) {}
       const leaf = sub.subviews().length === 0;
       const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
+      if (cn === "STUIStatusBarStringView" && r && (r[0] + r[2]/2) > rightEdge) {
+        try { const t = sub.text();
+          if (typeof t === "string" && /^\d{1,3}%?$/.test(t)) battery = parseInt(t, 10) / 100;
+          if (!tint && sub.textColor()) tint = sub.textColor();
+        } catch (e) {}
+      }
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
       if (match && enabled) {
         if ((!sub.isHidden() || hidden.indexOf(sub) >= 0) && r) {
@@ -114,15 +122,21 @@ function process(bar) {
     if (d) {
       try { const w = d.wifiEntry(); if (w) wifi = w.isEnabled() ? w.displayValue() : -1; } catch (e) {}
       try { const ce = d.cellularEntry(); if (ce) cellular = ce.isEnabled() ? ce.displayValue() : -1; } catch (e) {}
-      try { const b = d.batteryEntry();
-        if (b && !logged) log("batteryEntry enabled=" + b.isEnabled() + " value=" + b.displayValue());
-        if (b && b.isEnabled()) { const v = b.displayValue(); if (v >= 0 && v <= 100) battery = v / 100; }
-      } catch (e) { if (!logged) log("batteryEntry error " + e); }
+      for (const name of ["batteryEntry","mainBatteryEntry","batteryPercentEntry","batteryLevelEntry"]) {
+        try { const b = d[name]();
+          if (b) { if (!logged) log(name + " enabled=" + b.isEnabled() + " value=" + b.displayValue());
+            if (b.isEnabled()) { const v = b.displayValue(); if (v >= 0 && v <= 100) battery = v / 100; } break; }
+        } catch (e) { if (!logged) log(name + " no"); }
+      }
       if (!logged) log("data wifi=" + wifi + " cellular=" + cellular + " battery=" + battery);
     } else if (!logged) log("no status bar data");
     logged = true;
     // charging state via UIDevice (read-only state, no monitoring enable)
-    try { const st = cls("UIDevice").currentDevice().batteryState(); charging = (st === 2 || st === 3); } catch (e) {}
+    try { const dev = cls("UIDevice").currentDevice();
+      const st = dev.batteryState(); charging = (st === 2 || st === 3);
+      if (battery < 0) { const lv = dev.batteryLevel(); if (lv >= 0) battery = lv; }
+    } catch (e) {}
+    if (battery < 0) battery = 1;
     if (!ring) ring = makeRing();
     if (ring.superview() !== host) host.addSubview_(ring);
     const hb = host.bounds();
@@ -133,13 +147,16 @@ function process(bar) {
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
     ring.setFrame_([Math.round(cx - size/2), Math.round(cy - size/2), size, size]);
     host.bringSubviewToFront_(ring);
-    let tint = null;
-    try { tint = bar.foregroundColor(); } catch (e) {}
     draw(size, tint || cls("UIColor").whiteColor());
   } catch (e) { log("DuoBarJS error " + e); }
   busy = false;
 }
 hook("STUIStatusBar", "layoutSubviews", (self, orig) => { orig(); process(self); });
+hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes) => {
+  orig(attributes);
+  try { const c = attributes && attributes.valueForKey_("textColor");
+    if (c) tint = c; } catch (e) {}
+});
 every(3, () => { for (const b of views("STUIStatusBar")) process(b); });
 onSwitch(on => {
   enabled = on;
@@ -149,4 +166,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.2 loaded");
+log("DuoBarJS v0.3 loaded");
