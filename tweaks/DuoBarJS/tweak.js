@@ -85,12 +85,13 @@ function masks(percent,wifi,cell,showPercent=true) {
 
 const tag=26083200;
 let items=[];
-let followIsland=true,islandGap=6,fixedX=false,offsetX=0;
+let followIsland=true,islandGap=6,fixedX=false,offsetX=0,offsetY=0;
 let generation=0, enabled=false, ticks=0;
 let size=1, showPercent=true, use4G=false, forceMobile=false, cachedKey, cachedImages;
 function settings() {
   fixedX=Boolean(pref('fixedX'));
   offsetX=Math.max(-40,Math.min(40,Math.round(Number(pref('offsetX'))||0)));
+  offsetY=Math.max(-20,Math.min(20,Math.round(Number(pref('offsetY'))||0)));
   followIsland=Boolean(pref('followIsland') ?? true);
   const gap=Number(pref('islandGap') ?? 6);
   islandGap=Number.isFinite(gap)?Math.max(0,Math.min(16,Math.round(gap))):6;
@@ -237,6 +238,7 @@ function stopMotion(panel) {
 function position(item,leading,left,right,cy,bw,bh) {
   const {bar,battery,ui:{panel}}=item;
   const vertical=Math.min(size,2*cy/height,2*(bh-cy)/height);
+  cy+=offsetY;
   let link;
   if (followIsland && !fixedX) {
     try { link=islandGuide(bar,bw); } catch(e) {
@@ -293,7 +295,7 @@ function position(item,leading,left,right,cy,bw,bh) {
         const origin=mode==='island'?anchor.rightAnchor():anchor.leftAnchor();
         const x=panel.centerXAnchor().constraintEqualToAnchor_constant_(origin,dx);
         const bound=panel.centerXAnchor().constraintLessThanOrEqualToAnchor_constant_(bar.rightAnchor(),-18-half);
-        const y=panel.centerYAnchor().constraintEqualToAnchor_(battery.centerYAnchor());
+        const y=panel.centerYAnchor().constraintEqualToAnchor_constant_(battery.centerYAnchor(),offsetY);
         // Low priorities keep the replacement from moving system content.
         x.setPriority_(248); y.setPriority_(248); bound.setPriority_(249);
         const rules=[panel.widthAnchor().constraintEqualToConstant_(width),panel.heightAnchor().constraintEqualToConstant_(height),x,y,bound];

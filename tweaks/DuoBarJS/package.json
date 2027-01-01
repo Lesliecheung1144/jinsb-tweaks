@@ -1,7 +1,7 @@
 {
  "id": "com.leslie.duobarjs",
  "name": "Duo 状态栏（Lober26 修复版）",
- "version": "2.1",
+ "version": "2.3",
  "author": "Lober26 Community / Muse 修复",
  "section": "Status Bar",
  "only": "bar",
@@ -9,7 +9,7 @@
  "prefs": [
   {
    "key": "size",
-   "title": "Size (%)",
+   "title": "大小（%）",
    "kind": "slider",
    "default": 100,
    "min": 70,
@@ -18,13 +18,13 @@
   },
   {
    "key": "fixedX",
-   "title": "Lock horizontal position",
+   "title": "锁定水平位置",
    "kind": "switch",
    "default": false
   },
   {
    "key": "offsetX",
-   "title": "Left (−) / right (+), pt",
+   "title": "左右偏移（负左正右，pt）",
    "kind": "slider",
    "default": 0,
    "min": -40,
@@ -32,18 +32,27 @@
    "step": 1
   },
   {
+   "key": "offsetY",
+   "title": "上下偏移（负上正下，pt）",
+   "kind": "slider",
+   "default": 0,
+   "min": -20,
+   "max": 20,
+   "step": 1
+  },
+  {
    "kind": "note",
-   "title": "The offset applies in all modes. Locking the position pins the indicator relative to the right edge. Dynamic Island may cover it when expanded."
+   "title": "偏移在所有模式下都生效。锁定位置后圆环固定在距右边缘的位置，灵动岛展开时可能盖住它。"
   },
   {
    "key": "followIsland",
-   "title": "Follow Dynamic Island",
+   "title": "跟随灵动岛",
    "kind": "switch",
    "default": true
   },
   {
    "key": "islandGap",
-   "title": "Island gap (pt)",
+   "title": "灵动岛间距（pt）",
    "kind": "slider",
    "default": 6,
    "min": 0,
@@ -52,27 +61,27 @@
   },
   {
    "kind": "note",
-   "title": "If iOS does not report the edge of Dynamic Island, the gap starts at the left edge of the signal icons. Screen space may limit the gap."
+   "title": "如果系统不报告灵动岛边缘，间距从信号图标左边缘算起。屏幕空间可能限制间距。"
   },
   {
    "key": "showPercent",
-   "title": "Show battery percentage",
+   "title": "显示电量百分比",
    "kind": "switch",
    "default": true
   },
   {
    "key": "use4G",
-   "title": "Show 4G instead of LTE",
+   "title": "显示 4G 而不是 LTE",
    "kind": "switch",
    "default": false
   },
   {
    "kind": "note",
-   "title": "This only changes the label. If the network type is unavailable and there is a cellular signal without Wi-Fi, the indicator shows LTE or 4G."
+   "title": "只改文字标签。无 Wi-Fi 且网络类型不可用时，圆环显示 LTE 或 4G。"
   },
   {
    "kind": "note",
-   "title": "Available space in the status bar limits the size."
+   "title": "状态栏可用空间会限制大小。"
   }
  ]
 }
