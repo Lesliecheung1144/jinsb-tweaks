@@ -1,4 +1,4 @@
-// DuoBarJS v0.3 - faithful JS port of 34306/DuoBar logic:
+// DuoBarJS v0.4 - faithful JS port of 34306/DuoBar logic:
 // hook STUIStatusBar layoutSubviews, read wifi/cellular from status bar data,
 // hide stock glyphs in foregroundView, draw Duo ring in place.
 let enabled = true, busy = false, logged = false;
@@ -44,9 +44,9 @@ function draw(size, tint) {
   setArc(layers.arcL, 151.5, Math.min(progEnd, leftEnd), bcol);
   setArc(layers.arcR, rightStart, Math.min(progEnd, 388.5), bcol);
   pctLabel.setText_(String(pct));
-  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(92 * s));
+  pctLabel.setFont_(cls("UIFont").boldSystemFontOfSize_(Math.max(7, 92 * s)));
   pctLabel.setTextColor_(tint);
-  pctLabel.setFrame_([cx - 60*s, Y(60) - 55*s, 120*s, 110*s]);
+  pctLabel.setFrame_([cx - 90*s, Y(60) - 70*s, 180*s, 140*s]); pctLabel.setHidden_(false);
   // cellular dots
   const dotx = [143, 202, 272, 331], doty = [342, 372, 372, 342];
   for (let i = 0; i < 4; i++) {
@@ -90,10 +90,11 @@ function walk(view, host, rightEdge, cluster, depth) {
       try { r = sub.convertRect_toView_(sub.bounds(), host); } catch (e) {}
       const leaf = sub.subviews().length === 0;
       const prefix = /^(STUIStatusBar|_STUIStatusBar|_UIStatusBar|UIStatusBar)/.test(cn);
-      if (cn === "STUIStatusBarStringView" && r && (r[0] + r[2]/2) > rightEdge) {
+      if (cn === "STUIStatusBarStringView") {
         try { const t = sub.text();
-          if (typeof t === "string" && /^\d{1,3}%?$/.test(t)) battery = parseInt(t, 10) / 100;
-          if (!tint && sub.textColor()) tint = sub.textColor();
+          if (r && (r[0] + r[2]/2) > rightEdge && typeof t === "string" && /^\d{1,3}%?$/.test(t))
+            battery = parseInt(t, 10) / 100;
+          if (sub.textColor()) tint = sub.textColor();
         } catch (e) {}
       }
       const match = isKnown(cn) || (leaf && r && (r[0] + r[2]/2) > rightEdge && prefix && r[2] > 1);
@@ -141,7 +142,7 @@ function process(bar) {
     if (ring.superview() !== host) host.addSubview_(ring);
     const hb = host.bounds();
     const cluster = walk(host, host, hb[2] * 0.52, null, 0);
-    if (!cluster) { ring.setHidden_(true); busy = false; return; }
+    if (!cluster) { busy = false; return; }  // transition: keep last frame, do not blink
     ring.setHidden_(false);
     const size = 30 * (Number(pref("scale")) || 1);
     const cx = cluster[0] + cluster[2]/2, cy = cluster[1] + cluster[3]/2;
@@ -157,7 +158,7 @@ hook("STUIStatusBarStringView", "applyStyleAttributes:", (self, orig, attributes
   try { const c = attributes && attributes.valueForKey_("textColor");
     if (c) tint = c; } catch (e) {}
 });
-every(3, () => { for (const b of views("STUIStatusBar")) process(b); });
+every(0.5, () => { for (const b of views("STUIStatusBar")) process(b); });
 onSwitch(on => {
   enabled = on;
   if (!on) {
@@ -166,4 +167,4 @@ onSwitch(on => {
     hidden.length = 0;
   }
 });
-log("DuoBarJS v0.3 loaded");
+log("DuoBarJS v0.4 loaded");
