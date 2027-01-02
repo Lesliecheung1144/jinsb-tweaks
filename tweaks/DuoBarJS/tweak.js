@@ -403,7 +403,7 @@ function update(item) {
     // v2.8: the full-tree fallback walk used to run on every 0.25s tick.
     // Reuse the last radio label and re-walk at most every 2 seconds.
     radio=item.cachedRadio || '';
-    if (item.radioWalkTick===undefined || ticks-item.radioWalkTick>=8) {
+    if (item.radioWalkTick===undefined || ticks-item.radioWalkTick>=2) {
       item.radioWalkTick=ticks;
       let found='';
       try {
@@ -479,9 +479,16 @@ function retry(item) {
 }
 function refresh(list=items) {
   for (const item of list) {
-    try { update(item); }
+    if (item.backoffUntil && ticks<item.backoffUntil) continue;
+    try { update(item); item.failStreak=0; }
     catch (e) {
-      restore(item);
+      // v2.9: transient errors (battery position / insufficient space during
+      // bar transitions) used to tear the panel down and rebuild it every
+      // tick, leaking SpringBoard memory until jetsam killed it (~1-2h).
+      // Keep the panel, just skip and back off.
+      item.failStreak=(item.failStreak||0)+1;
+      if (item.failStreak>=3) item.backoffUntil=ticks+Math.min(30,item.failStreak*2);
+      if (item.detached) restore(item);
       if (item.error!==String(e)) log('DuoBar: '+e);
       item.error=String(e);
     }
@@ -547,7 +554,7 @@ onPrefs(()=>{ if (enabled) { settings(); refresh(); } });
 onSwitch(toggle);
 toggle(true);
 let probe=0;
-every(.25,()=>{
+every(1,()=>{
   if (!enabled) return;
   // Check only the Wi-Fi entry between full status updates. A full window walk
   // still runs at the original cadence, never on each animation frame.
@@ -565,14 +572,10 @@ every(.25,()=>{
   ticks++;
   // v2.8: while every status bar is hidden (lock screen / black screen),
   // refresh at 1s instead of 0.25s; visible bars keep the anti-flash cadence.
-  let anyVisible=!items.length;
-  for (const item of items) {
-    try { if (!item.bar.isHidden()) { anyVisible=true; break; } } catch(e) { anyVisible=true; break; }
-  }
-  if (anyVisible || ticks%4===0) refresh();
+  refresh();
   // Recover from missed callbacks without walking every window often:
   // v2.8 discover every 15s (was 3.75s) when the hook is watching.
-  if (ticks%(watching?60:3)===0 || (!items.length && ticks%2===0)) {
+  if (ticks%(watching?15:3)===0 || (!items.length && ticks%2===0)) {
     const count=items.length;
     discover();
     if (items.length!==count) refresh();
