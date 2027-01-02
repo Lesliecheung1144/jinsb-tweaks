@@ -88,6 +88,7 @@ let items=[];
 let followIsland=true,islandGap=6,fixedX=false,offsetX=0,offsetY=0;
 let generation=0, enabled=false, ticks=0;
 let size=1, showPercent=true, use4G=false, forceMobile=false, cachedKey, cachedImages;
+const maskCache=new Map();
 function settings() {
   fixedX=Boolean(pref('fixedX'));
   offsetX=Math.max(-40,Math.min(40,Math.round(Number(pref('offsetX'))||0)));
@@ -403,7 +404,7 @@ function update(item) {
     // v2.8: the full-tree fallback walk used to run on every 0.25s tick.
     // Reuse the last radio label and re-walk at most every 2 seconds.
     radio=item.cachedRadio || '';
-    if (item.radioWalkTick===undefined || ticks-item.radioWalkTick>=2) {
+    if (item.radioWalkTick===undefined || ticks-item.radioWalkTick>=10) {
       item.radioWalkTick=ticks;
       let found='';
       try {
@@ -432,7 +433,13 @@ function update(item) {
   const key=[pct,displayWifi,cell,charging,showPercent,radio].join(':');
   if (item.key!==key || !item.attached) {
     if (cachedKey!==key) {
-      cachedImages=masks(pct,displayWifi,cell,showPercent).map(data=>data?image(data):null);
+      // v3.0: on 5G the cell level fluctuates constantly; regenerating mask
+      // images on every change leaked SpringBoard memory. Cache by key.
+      if (!maskCache.has(key)) {
+        if (maskCache.size>=64) maskCache.clear();
+        maskCache.set(key,masks(pct,displayWifi,cell,showPercent).map(data=>data?image(data):null));
+      }
+      cachedImages=maskCache.get(key);
       cachedKey=key;
     }
     images.forEach((v,i)=>v.setImage_(cachedImages[i]));
