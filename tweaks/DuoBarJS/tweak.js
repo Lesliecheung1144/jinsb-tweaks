@@ -400,19 +400,27 @@ function update(item) {
     throw Error('signal views unavailable: '+item.signals.map(s=>s.kind).join(','));
   }
   if (!radio && wifi<0) {
-    try {
-      const fg=optional(bar,'foregroundView') || bar;
-      (function walk(v,depth){
-        if (radio || depth>10) return;
-        for (const sub of v.subviews()) {
-          const t=networkText(sub);
-          if (t) { radio=t; return; }
-          walk(sub,depth+1);
-          if (radio) return;
-        }
-      })(fg,0);
-    } catch(e) {}
-  }
+    // v2.8: the full-tree fallback walk used to run on every 0.25s tick.
+    // Reuse the last radio label and re-walk at most every 2 seconds.
+    radio=item.cachedRadio || '';
+    if (item.radioWalkTick===undefined || ticks-item.radioWalkTick>=8) {
+      item.radioWalkTick=ticks;
+      let found='';
+      try {
+        const fg=optional(bar,'foregroundView') || bar;
+        (function walk(v,depth){
+          if (found || depth>10) return;
+          for (const sub of v.subviews()) {
+            const t=networkText(sub);
+            if (t) { found=t; return; }
+            walk(sub,depth+1);
+            if (found) return;
+          }
+        })(fg,0);
+      } catch(e) {}
+      if (found) radio=item.cachedRadio=found;
+    }
+  } else if (radio) item.cachedRadio=radio;
   const right=bx+w, cy=by+h/2;
   const tint=optional(bar,'foregroundColor') || optional(item.signals.find(s=>s.kind!=='type')?.v,'activeColor') || cls('UIColor').labelColor();
   if (!item.ui) item.ui=makePanel();
@@ -554,10 +562,17 @@ every(.25,()=>{
     }
     return;
   }
-  refresh();
-  // Recover from missed callbacks without walking every window on every tick.
   ticks++;
-  if (ticks%(watching?15:3)===0 || (!items.length && ticks%2===0)) {
+  // v2.8: while every status bar is hidden (lock screen / black screen),
+  // refresh at 1s instead of 0.25s; visible bars keep the anti-flash cadence.
+  let anyVisible=!items.length;
+  for (const item of items) {
+    try { if (!item.bar.isHidden()) { anyVisible=true; break; } } catch(e) { anyVisible=true; break; }
+  }
+  if (anyVisible || ticks%4===0) refresh();
+  // Recover from missed callbacks without walking every window often:
+  // v2.8 discover every 15s (was 3.75s) when the hook is watching.
+  if (ticks%(watching?60:3)===0 || (!items.length && ticks%2===0)) {
     const count=items.length;
     discover();
     if (items.length!==count) refresh();

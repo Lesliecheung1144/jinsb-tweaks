@@ -1,7 +1,7 @@
 {
  "id": "com.leslie.duobarjs",
  "name": "Duo 状态栏（Lober26 修复版）",
- "version": "2.7",
+ "version": "2.8",
  "author": "Lober26 Community / Muse 修复",
  "section": "Status Bar",
  "only": "bar",
