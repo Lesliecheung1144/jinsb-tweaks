@@ -23,6 +23,16 @@
    "only": "bar",
    "file": "packages/com.leslie.duobarjs-3.0.json",
    "sha256": "e45516f6b322d028b92439c0322ff7ae1f1e7ee02c0a8b9c8f00be67068e8196"
+  },
+  {
+   "id": "com.yv5b0.dockduo",
+   "name": "Dock Duo（汉化）",
+   "version": "1.0.1",
+   "author": "YV5B0",
+   "description": "像 iPhone Duo 一样把 Dock 竖放在屏幕右侧或左侧，上方带状态圆环（电量、Wi-Fi、网络）。原作 YV5B0，GPLv3，汉化版。",
+   "section": "Dock",
+   "file": "packages/com.yv5b0.dockduo-1.0.1.json",
+   "sha256": "661b7849b2dc20478d3dc0dde229b739f2a959ef2319eebbc804452327fbab45"
   }
  ]
 }
