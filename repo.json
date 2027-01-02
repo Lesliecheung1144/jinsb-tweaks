@@ -33,6 +33,16 @@
    "section": "Dock",
    "file": "packages/com.yv5b0.dockduo-1.0.1.json",
    "sha256": "661b7849b2dc20478d3dc0dde229b739f2a959ef2319eebbc804452327fbab45"
+  },
+  {
+   "id": "fr.yv5b0.badges",
+   "name": "ColorBadge 角标变色（汉化）",
+   "version": "1.4",
+   "author": "YV5B0",
+   "description": "每个通知角标变成对应 app 的颜色（微信绿、邮件蓝），也可统一单色。原作 YV5B0，GPLv3，汉化版。",
+   "section": "主屏幕",
+   "file": "packages/fr.yv5b0.badges-1.4.json",
+   "sha256": "d00a477b6f6a3c7757f4b83891c179680aa6a975affd04164c2784c10acd8365"
   }
  ]
 }

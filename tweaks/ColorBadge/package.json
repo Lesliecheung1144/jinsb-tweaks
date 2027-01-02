@@ -1,0 +1,70 @@
+{
+ "id": "fr.yv5b0.badges",
+ "name": "ColorBadge 角标变色（汉化）",
+ "version": "1.4",
+ "author": "YV5B0",
+ "description": "每个通知角标变成对应 app 的颜色（微信绿、邮件蓝），也可统一单色。原作 YV5B0，GPLv3，汉化版。",
+ "section": "Home Screen",
+ "prefs": [
+  {
+   "key": "unique",
+   "title": "颜色（App color=按 app，其余为统一颜色）",
+   "kind": "choice",
+   "default": "App color",
+   "options": [
+    "App color",
+    "Red",
+    "Orange",
+    "Yellow",
+    "Green",
+    "Teal",
+    "Blue",
+    "Purple",
+    "Pink",
+    "Gray",
+    "Black",
+    "White",
+    "Custom"
+   ]
+  },
+  {
+   "key": "couleurUnique",
+   "title": "自定义颜色（如 #007AFF）",
+   "kind": "text",
+   "default": "#007AFF"
+  },
+  {
+   "key": "lisible",
+   "title": "浅色加深保可读",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "autres",
+   "title": "未知 app 的颜色",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "dossiers",
+   "title": "文件夹也变色",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "couleurDossiers",
+   "title": "文件夹颜色（如 #5E6AD2）",
+   "kind": "text",
+   "default": "#5E6AD2"
+  },
+  {
+   "kind": "note",
+   "title": "内置 300 多个 app 的颜色；其他 app 默认保持红色，除非你指定颜色。"
+  },
+  {
+   "kind": "note",
+   "title": "原作 YV5B0 · @YV5B0 on X，GPLv3，汉化版"
+  }
+ ],
+ "iconData": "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"
+}
